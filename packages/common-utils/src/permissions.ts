@@ -1,3 +1,5 @@
+import { getRequestContext } from "@vidyalayaone/tenant-extension";
+
 export const PERMISSIONS = {
   STUDENT: {
     CREATE: "student.create",
@@ -130,12 +132,21 @@ export const ALL_PERMISSIONS = Object.values(PERMISSIONS).reduce((acc, permissio
   return [...acc, ...Object.values(permissionGroup)];
 }, [] as string[]);
 
-export async function hasPermission(
+export function hasPermission(
   permission: string,
-  user: any
-): Promise<boolean> {
-  if (!user) return false;
-  const permissions: string[] = user.permissions || [];
+  userOrPermissions?: { permissions?: string[] } | string[],
+): boolean {
+  if (!userOrPermissions) {
+    try {
+      const ctx = getRequestContext();
+      return ctx.permissions?.includes(permission) ?? false;
+    } catch {
+      return false;
+    }
+  }
+  const permissions: string[] = Array.isArray(userOrPermissions)
+    ? userOrPermissions
+    : userOrPermissions.permissions || [];
   return permissions.includes(permission);
 }
 

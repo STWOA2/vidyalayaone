@@ -9,6 +9,9 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@vidyalayaone/context-token": "workspace:*",
+    "@vidyalayaone/logger": "workspace:*",
+    "@vidyalayaone/tenant-extension": "workspace:*",
     "express": "^5.1.0"
   },
   "devDependencies": {

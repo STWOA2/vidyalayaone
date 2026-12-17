@@ -1,0 +1,19 @@
+{
+  "name": "@vidyalayaone/tenant-extension",
+  "version": "1.0.0",
+  "description": "Prisma extension for tenant isolation with AsyncLocalStorage",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "pnpm build"
+  },
+  "peerDependencies": {
+    "@prisma/client": "^6.10.0"
+  },
+  "devDependencies": {
+    "@prisma/client": "^6.10.0",
+    "@types/node": "^20.4.2",
+    "typescript": "^5.6.3"
+  }
+}

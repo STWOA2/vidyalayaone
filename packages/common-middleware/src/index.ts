@@ -1,3 +1,4 @@
-export * from './errorHandler';
-export * from './notFound'
-export * from './types';
+export * from './errorHandler.js';
+export * from './notFound.js';
+export * from './types.js';
+export { contextTokenMiddleware, requirePermission } from './contextToken.js';

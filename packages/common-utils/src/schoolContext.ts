@@ -1,9 +1,22 @@
-import { Request } from 'express';
+import { getSchoolId, getTenantContext } from "@vidyalayaone/tenant-extension";
 
-export function getSchoolContext(req: Request) {
+export function getSchoolContext() {
+  const ctx = getTenantContext();
+  if (!ctx) {
+    return { context: "platform" as const, subdomain: null, schoolId: null };
+  }
+
+  const schoolId = (() => {
+    try {
+      return getSchoolId();
+    } catch {
+      return null;
+    }
+  })();
+
   return {
-    context: req.headers['x-context'] as 'platform' | 'school',
-    subdomain: req.headers['x-subdomain'] as string ?? null,
-    schoolId: req.headers['x-school-id'] as string ?? null,
+    context: schoolId ? ("school" as const) : ("platform" as const),
+    subdomain: null,
+    schoolId,
   };
 }

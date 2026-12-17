@@ -6,9 +6,10 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "prepublish": "pnpm build"
+    "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@vidyalayaone/tenant-extension": "workspace:*",
     "express": "^5.1.0",
     "zod": "^4.0.5"
   },
