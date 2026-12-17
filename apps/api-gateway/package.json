@@ -24,6 +24,7 @@
   "dependencies": {
     "@vidyalayaone/logger": "workspace:*",
     "@vidyalayaone/common-middleware": "workspace:*",
+    "@vidyalayaone/context-token": "workspace:*",
     "axios": "^1.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",

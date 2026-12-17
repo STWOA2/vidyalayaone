@@ -1,5 +1,6 @@
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { ServiceConfig } from '../services/serviceRegistry';
+import { logger } from '@vidyalayaone/logger';
 
 export function createServiceProxy(service: ServiceConfig) {
   return createProxyMiddleware({
@@ -10,35 +11,37 @@ export function createServiceProxy(service: ServiceConfig) {
       return req.originalUrl;
     },
     on: {
-      proxyReq: (proxyReq: any, req: any, res: any) => {
-        // Forward user data for protected services
-        if (service.isProtected && req.user) {
-          proxyReq.setHeader('X-User-Data', JSON.stringify(req.user));
-          proxyReq.setHeader('X-Service-Auth', 'gateway');
-          proxyReq.setHeader('X-User-ID', req.user.userId);
-          proxyReq.setHeader('X-User-Email', req.user.email || '');
+      proxyReq: (proxyReq: any, req: any, _res: any) => {
+        // Forward context token (set by authenticate middleware)
+        if (req.headers['x-context-token']) {
+          proxyReq.setHeader('X-Context-Token', req.headers['x-context-token']);
         }
 
-        // Forward request ID if present (added by gateway middleware)
+        // Forward request ID
         if (req.requestId) {
           proxyReq.setHeader('X-Request-ID', req.requestId);
         } else if (req.headers['x-request-id']) {
           proxyReq.setHeader('X-Request-ID', req.headers['x-request-id'] as string);
         }
-        
-        // Log proxy request in development
+
         if (process.env.NODE_ENV === 'development') {
-          console.log(`🔄 Proxying: ${req.method} ${req.originalUrl} → ${service.url}${req.originalUrl}`);
+          logger.debug('Proxying request', {
+            method: req.method,
+            from: req.originalUrl,
+            to: `${service.url}${req.originalUrl}`,
+          });
         }
       },
-      error: (err: Error, req: any, res: any) => {
-        console.error(`❌ ${service.name} proxy error:`, err.message);
+      error: (err: Error, _req: any, res: any) => {
+        logger.error('Proxy error', {
+          service: service.name,
+          error: err.message,
+        });
         if (!res.headersSent) {
           res.status(503).json({
             success: false,
-            error: { 
+            error: {
               message: `${service.name} temporarily unavailable`,
-              service: service.name 
             },
             timestamp: new Date().toISOString(),
           });
@@ -47,44 +50,3 @@ export function createServiceProxy(service: ServiceConfig) {
     }
   });
 }
-
-// import { createProxyMiddleware } from 'http-proxy-middleware';
-// import { ServiceConfig } from '../services/serviceRegistry';
-//
-// export function createServiceProxy(service: ServiceConfig) {
-//   return createProxyMiddleware({
-//     target: service.url,
-//     changeOrigin: true,
-//     timeout: service.timeout,
-//     pathRewrite: (path: string, req: any) => {
-//       return req.originalUrl;
-//     },
-//     onProxyReq: (proxyReq: any, req: any) => {
-//       // Forward user data for protected services
-//       if (service.isProtected && req.user) {
-//         proxyReq.setHeader('X-User-Data', JSON.stringify(req.user));
-//         proxyReq.setHeader('X-Service-Auth', 'gateway');
-//         proxyReq.setHeader('X-User-ID', req.user.userId);
-//         proxyReq.setHeader('X-User-Email', req.user.email || '');
-//       }
-//
-//       // Log proxy request in development
-//       if (process.env.NODE_ENV === 'development') {
-//         console.log(`🔄 Proxying: ${req.method} ${req.originalUrl} → ${service.url}${req.url}`);
-//       }
-//     },
-//     onError: (err: Error, req: any, res: any) => {
-//       console.error(`❌ ${service.name} proxy error:`, err.message);
-//       if (!res.headersSent) {
-//         res.status(503).json({
-//           success: false,
-//           error: { 
-//             message: `${service.name} temporarily unavailable`,
-//             service: service.name 
-//           },
-//           timestamp: new Date().toISOString(),
-//         });
-//       }
-//     },
-//   });
-// }

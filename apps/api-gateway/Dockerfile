@@ -1,29 +1,41 @@
 FROM node:22.16.0-alpine AS base
-
-# Install pnpm
 RUN corepack enable && corepack prepare pnpm@10.12.1 --activate
-
 WORKDIR /app
 
-# Copy root package files
+# --- Install stage: install all dependencies ---
+FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
-
-# Copy packages (dependencies)
 COPY packages/ ./packages/
-
-# Copy api-gateway
-COPY apps/api-gateway/ ./apps/api-gateway/
-
-# Install dependencies
+COPY apps/api-gateway/package.json ./apps/api-gateway/package.json
 RUN pnpm install --frozen-lockfile
 
-# Build packages first
-RUN pnpm build:packages
+# --- Build stage: compile TypeScript ---
+FROM deps AS build
+COPY apps/api-gateway/ ./apps/api-gateway/
+RUN pnpm --filter @vidyalayaone/events build && \
+    pnpm --filter @vidyalayaone/context-token build && \
+    pnpm --filter @vidyalayaone/tenant-extension build && \
+    pnpm --filter @vidyalayaone/logger build && \
+    pnpm --filter @vidyalayaone/common-utils build && \
+    pnpm --filter @vidyalayaone/common-middleware build && \
+    pnpm --filter @vidyalayaone/api-gateway build
+
+# --- Production stage: minimal runtime image ---
+FROM base AS production
+ENV NODE_ENV=production
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/ ./packages/
+COPY apps/api-gateway/package.json ./apps/api-gateway/package.json
+RUN pnpm install --frozen-lockfile --prod
+COPY --from=build /app/packages/events/dist/ ./packages/events/dist/
+COPY --from=build /app/packages/context-token/dist/ ./packages/context-token/dist/
+COPY --from=build /app/packages/tenant-extension/dist/ ./packages/tenant-extension/dist/
+COPY --from=build /app/packages/logger/dist/ ./packages/logger/dist/
+COPY --from=build /app/packages/common-utils/dist/ ./packages/common-utils/dist/
+COPY --from=build /app/packages/common-middleware/dist/ ./packages/common-middleware/dist/
+COPY --from=build /app/apps/api-gateway/dist/ ./apps/api-gateway/dist/
 
 WORKDIR /app/apps/api-gateway
-
-# Expose port
 EXPOSE 3000
-
-# Development command
-CMD ["pnpm", "dev"]
+USER node
+CMD ["node", "dist/server.js"]

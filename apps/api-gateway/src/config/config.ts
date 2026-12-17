@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ 
+dotenv.config({
   path: path.resolve(__dirname, '../../.env')
 });
 
@@ -15,8 +15,7 @@ interface ServicesConfig {
   school: ServiceConfig;
   profile: ServiceConfig;
   attendance: ServiceConfig;
-  payment?: ServiceConfig; // optional payment service
-  // add more services
+  payment: ServiceConfig;
 }
 
 interface Config {
@@ -29,6 +28,11 @@ interface Config {
   jwt: {
     accessSecret: string;
   };
+  contextToken: {
+    privateKeyPem: string;
+    publicKeyPem: string;
+    ttlSeconds: number;
+  };
   cors: {
     origin: (string | RegExp)[];
   };
@@ -40,6 +44,9 @@ interface Config {
     timeout: number;
     retries: number;
   };
+  subdomainCache: {
+    ttlMs: number;
+  };
 }
 
 const rawCorsOrigins = process.env.CORS_ORIGIN
@@ -48,13 +55,12 @@ const rawCorsOrigins = process.env.CORS_ORIGIN
 
 const parsedCorsOrigins = rawCorsOrigins.map(origin => {
   if (origin.includes('*')) {
-    // convert *.vidyalayaone.com → regex
     const regex = new RegExp(
       '^' + origin.replace(/\./g, '\\.').replace('*', '([a-z0-9-]+)') + '$'
     );
     return regex;
   }
-  return origin; // exact match
+  return origin;
 });
 
 const config: Config = {
@@ -88,16 +94,24 @@ const config: Config = {
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || '',
   },
+  contextToken: {
+    privateKeyPem: process.env.CONTEXT_TOKEN_PRIVATE_KEY || '',
+    publicKeyPem: process.env.CONTEXT_TOKEN_PUBLIC_KEY || '',
+    ttlSeconds: parseInt(process.env.CONTEXT_TOKEN_TTL_SECONDS || '60', 10),
+  },
   cors: {
     origin: parsedCorsOrigins,
   },
   rateLimit: {
-    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 minutes
+    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
     max: parseInt(process.env.RATE_LIMIT_MAX || '100', 10),
   },
   proxy: {
     timeout: parseInt(process.env.PROXY_TIMEOUT || '30000', 10),
     retries: parseInt(process.env.PROXY_RETRIES || '3', 10),
+  },
+  subdomainCache: {
+    ttlMs: parseInt(process.env.SUBDOMAIN_CACHE_TTL_MS || '300000', 10),
   },
 };
 
