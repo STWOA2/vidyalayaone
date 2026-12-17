@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { getAttendanceStatsSchema } from '../validations/attendanceSchemas';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -16,27 +17,15 @@ export async function getAttendanceStats(req: Request, res: Response): Promise<v
 
     const { classId, sectionId } = validation.data.params;
     const { startDate, endDate } = validation.data.query;
-    const { context, schoolId } = getSchoolContext(req);
-
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
 
     const parsedStartDate = new Date(startDate);
     const parsedEndDate = new Date(endDate);
 
-    // Get overall statistics
     const overallStats = await prisma.studentAttendance.groupBy({
       by: ['status'],
       where: {
         classId: classId,
         sectionId: sectionId,
-        schoolId: schoolId,
         attendanceDate: {
           gte: parsedStartDate,
           lte: parsedEndDate
@@ -47,13 +36,11 @@ export async function getAttendanceStats(req: Request, res: Response): Promise<v
       }
     });
 
-    // Get daily statistics
     const dailyStats = await prisma.studentAttendance.groupBy({
       by: ['attendanceDate', 'status'],
       where: {
         classId: classId,
         sectionId: sectionId,
-        schoolId: schoolId,
         attendanceDate: {
           gte: parsedStartDate,
           lte: parsedEndDate
@@ -67,13 +54,11 @@ export async function getAttendanceStats(req: Request, res: Response): Promise<v
       }
     });
 
-    // Process statistics
     const overallStatsSummary = overallStats.reduce((acc: Record<string, number>, stat: any) => {
       acc[stat.status] = stat._count.id;
       return acc;
     }, {} as Record<string, number>);
 
-    // Process daily stats
     const dailyStatsMap = dailyStats.reduce((acc: Record<string, Record<string, number>>, stat: any) => {
       const dateKey = stat.attendanceDate.toISOString().split('T')[0];
       if (!acc[dateKey]) {
@@ -92,7 +77,7 @@ export async function getAttendanceStats(req: Request, res: Response): Promise<v
         overallStats: {
           summary: overallStatsSummary,
           totalRecords,
-          attendancePercentage: totalRecords > 0 ? 
+          attendancePercentage: totalRecords > 0 ?
             Math.round((overallStatsSummary.PRESENT || 0) / totalRecords * 100) : 0
         },
         dailyStats: dailyStatsMap,
@@ -109,7 +94,7 @@ export async function getAttendanceStats(req: Request, res: Response): Promise<v
     });
 
   } catch (error) {
-    console.error('Error getting attendance stats:', error);
+    logger.error('error getting attendance stats', { err: error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching attendance statistics' },

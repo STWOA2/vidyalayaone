@@ -1,13 +1,19 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { createAndSendOtpToEmail } from '../services/otpService';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { forgotPasswordSchema } from '../validations/validationSchemas';
 import { OtpPurpose } from '../generated/client';
 import { fetchUserByUsernameAndContext } from '../utils/fetchUserBasedOnContext';
-import { maskPhoneNumber } from '../utils/maskPhoneNumber';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
+
+function getSchoolContextFromHeaders(req: any) {
+  const context = (req.headers['x-context'] as string) || 'platform';
+  const schoolId = req.headers['x-school-id'] as string | undefined;
+  return { context, schoolId: schoolId || null };
+}
 
 export async function forgotPassword(req: Request, res: Response) {
   try {
@@ -15,27 +21,19 @@ export async function forgotPassword(req: Request, res: Response) {
     if (!validation.success) return;
 
     const { username } = validation.data;
-    const { context, schoolId } = getSchoolContext(req);
+    const { context, schoolId } = getSchoolContextFromHeaders(req);
 
-    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId);
-    if (!user) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'User not found' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-    
-    // Send OTP to user's phone (or use email alternative)
+    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId ?? undefined);
+    if (!user) return;
+
     if (user.email) {
       await createAndSendOtpToEmail({
         userId: user.id,
-        email: user.email!,
+        email: user.email,
         purpose: OtpPurpose.password_reset,
+        schoolId: user.schoolId ?? undefined,
       });
-    }
-    else{
+    } else {
       res.status(400).json({
         success: false,
         error: { message: 'No email address associated with this account' },
@@ -49,14 +47,12 @@ export async function forgotPassword(req: Request, res: Response) {
       message: `OTP sent to ${user.email}. Please check your inbox.`,
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('Forgot password error:', error);
+    logger.error('Forgot password error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to process forgot password' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

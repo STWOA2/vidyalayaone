@@ -1,25 +1,14 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getSubjects(req: Request, res: Response): Promise<void> {
   try {
-    const userData = getUser(req);
-    const { context, schoolId } = getSchoolContext(req);
-    console.log(userData);
-
-    // Ensure we're in school context and have schoolId
-    if (context !== 'school') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Subjects access is only allowed in school context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
+    const claims = req.claims!;
+    const schoolId = claims.schoolId;
 
     if (!schoolId) {
       res.status(400).json({
@@ -29,9 +18,8 @@ export async function getSubjects(req: Request, res: Response): Promise<void> {
       });
       return;
     }
-    
-    // Check permissions
-    if (!await hasPermission(PERMISSIONS.SUBJECT.VIEW, userData)) {
+
+    if (!hasPermission(PERMISSIONS.SUBJECT.VIEW)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view subjects' },
@@ -40,7 +28,6 @@ export async function getSubjects(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Verify school exists
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
       select: { id: true, name: true }
@@ -55,15 +42,9 @@ export async function getSubjects(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Get all subjects associated with classes in this school
-    // Fetch subjects that are linked to classes belonging to this school
     const schoolSubjects = await prisma.subject.findMany({
       where: {
-        classes: {
-          some: {
-            schoolId: schoolId
-          }
-        }
+        classes: { some: { schoolId } }
       },
       select: {
         id: true,
@@ -73,29 +54,22 @@ export async function getSubjects(req: Request, res: Response): Promise<void> {
         createdAt: true,
         updatedAt: true
       },
-      orderBy: [
-        { name: 'asc' }
-      ]
+      orderBy: [{ name: 'asc' }]
     });
 
     res.status(200).json({
       success: true,
       data: {
-        school: {
-          id: school.id,
-          name: school.name
-        },
+        school: { id: school.id, name: school.name },
         subjects: schoolSubjects,
         totalSubjects: schoolSubjects.length
       },
       message: 'Subjects retrieved successfully',
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error fetching subjects:', error);
+    logger.error('Error fetching subjects', { error });
 
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       res.status(400).json({
         success: false,

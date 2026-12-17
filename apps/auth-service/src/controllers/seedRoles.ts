@@ -1,17 +1,28 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import { seedRolesSchema } from '../validations/validationSchemas';
 import config from '../config/config';
 import axios from 'axios';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
-// Get all valid permissions from the PERMISSIONS object
+const PARENT_ROLE = {
+  name: 'PARENT',
+  description: 'Parent role with limited access to view own children and fees',
+  permissions: [
+    'fee.view_own',
+    'fee.collect',
+    'attendance.view_own',
+    'student.view_own',
+  ],
+};
+
 function getAllValidPermissions(): string[] {
   const allPermissions: string[] = [];
-  
+
   function flattenPermissions(obj: any): void {
     for (const key in obj) {
       if (typeof obj[key] === 'string') {
@@ -21,7 +32,7 @@ function getAllValidPermissions(): string[] {
       }
     }
   }
-  
+
   flattenPermissions(PERMISSIONS);
   return allPermissions;
 }
@@ -32,22 +43,19 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
     if (!validation.success) return;
 
     const { schoolId, roles } = validation.data;
-    const { context } = getSchoolContext(req);
-    const userData = getUser(req);
+    const claims = req.claims;
 
-    // Only allow platform context for seeding roles
-    if (context !== 'platform') {
-      res.status(400).json({
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Role seeding can only be done in platform context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Check if user has permission to seed roles
-    const hasRoleSeedPermission = await hasPermission(PERMISSIONS.SCHOOL.SEED_ROLES, userData);
-    if (!hasRoleSeedPermission) {
+    const hasSeedPermission = hasPermission(PERMISSIONS.SCHOOL.SEED_ROLES, { permissions: claims.permissions });
+    if (!hasSeedPermission) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to seed roles' },
@@ -56,23 +64,21 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Verify the school exists by calling the school service
+    // Verify school exists
     try {
+      const ctxToken = req.headers['x-context-token'] as string;
       const schoolResponse = await axios.get(
         `${config.services.school.url}/api/v1/school/get-by-id/${schoolId}`,
         {
           timeout: config.services.school.timeout,
           headers: {
-            'x-user-id': userData?.id,
-            'x-user-role-id': userData?.roleId,
-            'x-user-role-name': userData?.roleName,
-            'x-user-permissions': JSON.stringify(userData?.permissions || []),
-            'x-school-context': 'platform'
-          }
+            'Content-Type': 'application/json',
+            ...(ctxToken ? { 'x-context-token': ctxToken } : {}),
+          },
         }
       );
 
-      if (!schoolResponse.data || !schoolResponse.data.success) {
+      if (!schoolResponse.data?.success) {
         res.status(404).json({
           success: false,
           error: { message: 'School not found' },
@@ -89,8 +95,8 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
         });
         return;
       }
-      
-      console.error('Error verifying school existence:', error.message);
+
+      logger.error('Error verifying school existence', { error: error.message });
       res.status(500).json({
         success: false,
         error: { message: 'Failed to verify school existence' },
@@ -99,18 +105,22 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Get all valid permissions for validation
-    const validPermissions = getAllValidPermissions();
+    // Always include PARENT role
+    const allRoles = [...roles];
+    if (!allRoles.some(r => r.name === PARENT_ROLE.name)) {
+      allRoles.push(PARENT_ROLE);
+    }
 
-    // Validate that all provided permissions are valid
-    for (const role of roles) {
+    const validPermissions = getAllValidPermissions();
+    // Also allow the PARENT-specific permissions
+    const extendedValidPermissions = [...validPermissions, 'fee.view_own', 'fee.pay', 'attendance.view_own', 'student.view_own'];
+
+    for (const role of allRoles) {
       for (const permission of role.permissions) {
-        if (!validPermissions.includes(permission)) {
+        if (!extendedValidPermissions.includes(permission)) {
           res.status(400).json({
             success: false,
-            error: { 
-              message: `Invalid permission: ${permission}. Valid permissions are: ${validPermissions.join(', ')}` 
-            },
+            error: { message: `Invalid permission: ${permission}` },
             timestamp: new Date().toISOString()
           });
           return;
@@ -118,34 +128,29 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
       }
     }
 
-    // Create roles in the database
     const createdRoles = [];
-    
-    for (const roleData of roles) {
-      // Check if role with the same name already exists for this school
+
+    for (const roleData of allRoles) {
       const existingRole = await prisma.role.findFirst({
-        where: {
-          name: roleData.name,
-          schoolId: schoolId
-        }
+        where: { name: roleData.name, schoolId },
       });
 
       if (existingRole) {
-        res.status(409).json({
-          success: false,
-          error: { message: `Role with name "${roleData.name}" already exists for this school` },
-          timestamp: new Date().toISOString()
+        // Update existing role's permissions
+        const updated = await prisma.role.update({
+          where: { id: existingRole.id },
+          data: { permissions: roleData.permissions, description: roleData.description || null },
         });
-        return;
+        createdRoles.push(updated);
+        continue;
       }
 
-      // Create the role
       const newRole = await prisma.role.create({
         data: {
           name: roleData.name,
           description: roleData.description || null,
           permissions: roleData.permissions,
-          schoolId: schoolId
+          schoolId,
         }
       });
 
@@ -155,8 +160,8 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
     res.status(201).json({
       success: true,
       data: {
-        message: `Successfully created ${createdRoles.length} role(s) for school`,
-        schoolId: schoolId,
+        message: `Successfully created/updated ${createdRoles.length} role(s) for school`,
+        schoolId,
         roles: createdRoles.map(role => ({
           id: role.id,
           name: role.name,
@@ -167,9 +172,8 @@ export async function seedRoles(req: Request, res: Response): Promise<void> {
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Seed roles error:', error);
+    logger.error('Seed roles error', { error: error.message });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to seed roles' },

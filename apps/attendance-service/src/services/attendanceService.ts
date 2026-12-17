@@ -1,7 +1,8 @@
-import { PrismaClient, AttendanceRecord, AttendanceStatus } from '../generated/client';
+import DatabaseService from './database';
 import type { AttendanceStatus as AttendanceStatusType } from '../validations/attendanceSchemas';
+import { logger } from '@vidyalayaone/logger';
 
-const prisma = new PrismaClient();
+const { prisma } = DatabaseService;
 
 export interface AttendanceRecordInput {
   studentId: string;
@@ -31,15 +32,13 @@ export class AttendanceService {
     attendanceRecords: AttendanceRecordInput[],
     attendanceTakerId: string,
     schoolId: string
-  ): Promise<AttendanceRecord[]> {
+  ) {
     try {
-      // Parse the date
       const parsedDate = new Date(attendanceDate);
-      
-      // Create or update attendance records in a transaction
-      const results = await prisma.$transaction(
-        attendanceRecords.map(record =>
-          prisma.attendanceRecord.upsert({
+
+      const results = await (prisma as any).$transaction(
+        attendanceRecords.map((record: AttendanceRecordInput) =>
+          prisma.studentAttendance.upsert({
             where: {
               studentId_attendanceDate: {
                 studentId: record.studentId,
@@ -47,7 +46,7 @@ export class AttendanceService {
               },
             },
             update: {
-              status: record.status as AttendanceStatus,
+              status: record.status as any,
               notes: record.notes,
               attendanceTakerId,
               updatedAt: new Date(),
@@ -58,7 +57,7 @@ export class AttendanceService {
               classId,
               sectionId,
               attendanceDate: parsedDate,
-              status: record.status as AttendanceStatus,
+              status: record.status as any,
               attendanceTakerId,
               notes: record.notes,
             },
@@ -68,7 +67,7 @@ export class AttendanceService {
 
       return results;
     } catch (error) {
-      console.error('Error marking attendance:', error);
+      logger.error('error marking attendance', { err: error });
       throw new Error('Failed to mark attendance');
     }
   }
@@ -79,7 +78,7 @@ export class AttendanceService {
     date?: string,
     startDate?: string,
     endDate?: string
-  ): Promise<AttendanceRecord[]> {
+  ) {
     try {
       const whereClause: any = {
         classId,
@@ -95,7 +94,7 @@ export class AttendanceService {
         };
       }
 
-      const records = await prisma.attendanceRecord.findMany({
+      const records = await prisma.studentAttendance.findMany({
         where: whereClause,
         orderBy: [
           { attendanceDate: 'desc' },
@@ -105,7 +104,7 @@ export class AttendanceService {
 
       return records;
     } catch (error) {
-      console.error('Error fetching class attendance:', error);
+      logger.error('error fetching class attendance', { err: error });
       throw new Error('Failed to fetch class attendance');
     }
   }
@@ -116,7 +115,7 @@ export class AttendanceService {
     endDate?: string,
     limit: number = 50,
     offset: number = 0
-  ): Promise<{ records: AttendanceRecord[]; total: number }> {
+  ) {
     try {
       const whereClause: any = { studentId };
 
@@ -128,18 +127,18 @@ export class AttendanceService {
       }
 
       const [records, total] = await Promise.all([
-        prisma.attendanceRecord.findMany({
+        prisma.studentAttendance.findMany({
           where: whereClause,
           orderBy: { attendanceDate: 'desc' },
           take: limit,
           skip: offset,
         }),
-        prisma.attendanceRecord.count({ where: whereClause }),
+        prisma.studentAttendance.count({ where: whereClause }),
       ]);
 
       return { records, total };
     } catch (error) {
-      console.error('Error fetching student attendance:', error);
+      logger.error('error fetching student attendance', { err: error });
       throw new Error('Failed to fetch student attendance');
     }
   }
@@ -160,8 +159,7 @@ export class AttendanceService {
         },
       };
 
-      // Get all records for the date range
-      const records = await prisma.attendanceRecord.findMany({
+      const records = await prisma.studentAttendance.findMany({
         where: whereClause,
         select: {
           status: true,
@@ -169,11 +167,9 @@ export class AttendanceService {
         },
       });
 
-      // Get unique students count
       const uniqueStudents = new Set(records.map(r => r.studentId));
       const totalStudents = uniqueStudents.size;
 
-      // Count by status
       const statusCounts = records.reduce((acc, record) => {
         acc[record.status] = (acc[record.status] || 0) + 1;
         return acc;
@@ -186,8 +182,8 @@ export class AttendanceService {
       const medicalLeaveCount = statusCounts.MEDICAL_LEAVE || 0;
 
       const totalRecords = records.length;
-      const attendancePercentage = totalRecords > 0 
-        ? Math.round(((presentCount + lateCount) / totalRecords) * 100) 
+      const attendancePercentage = totalRecords > 0
+        ? Math.round(((presentCount + lateCount) / totalRecords) * 100)
         : 0;
 
       return {
@@ -204,49 +200,51 @@ export class AttendanceService {
         },
       };
     } catch (error) {
-      console.error('Error fetching attendance stats:', error);
+      logger.error('error fetching attendance stats', { err: error });
       throw new Error('Failed to fetch attendance statistics');
     }
   }
 
   async updateAttendanceRecord(
     recordId: string,
-    status: AttendanceStatusType,
+    status?: AttendanceStatusType,
     notes?: string
-  ): Promise<AttendanceRecord> {
+  ) {
     try {
-      const updatedRecord = await prisma.attendanceRecord.update({
+      const updatedRecord = await prisma.studentAttendance.update({
         where: { id: recordId },
         data: {
-          status: status as AttendanceStatus,
-          notes,
+          ...(status && { status: status as any }),
+          ...(notes !== undefined && { notes }),
           updatedAt: new Date(),
         },
       });
 
       return updatedRecord;
     } catch (error) {
-      console.error('Error updating attendance record:', error);
+      logger.error('error updating attendance record', { err: error });
       throw new Error('Failed to update attendance record');
     }
   }
 
   async getAttendanceForExport(
-    classId: string,
-    sectionId: string,
+    classId: string | undefined,
+    sectionId: string | undefined,
     startDate: string,
     endDate: string
-  ): Promise<AttendanceRecord[]> {
+  ) {
     try {
-      const records = await prisma.attendanceRecord.findMany({
-        where: {
-          classId,
-          sectionId,
-          attendanceDate: {
-            gte: new Date(startDate),
-            lte: new Date(endDate),
-          },
+      const where: any = {
+        attendanceDate: {
+          gte: new Date(startDate),
+          lte: new Date(endDate),
         },
+      };
+      if (classId) where.classId = classId;
+      if (sectionId) where.sectionId = sectionId;
+
+      const records = await prisma.studentAttendance.findMany({
+        where,
         orderBy: [
           { attendanceDate: 'asc' },
           { studentId: 'asc' },
@@ -255,18 +253,18 @@ export class AttendanceService {
 
       return records;
     } catch (error) {
-      console.error('Error fetching attendance for export:', error);
+      logger.error('error fetching attendance for export', { err: error });
       throw new Error('Failed to fetch attendance data for export');
     }
   }
 
   async deleteAttendanceRecord(recordId: string): Promise<void> {
     try {
-      await prisma.attendanceRecord.delete({
+      await prisma.studentAttendance.delete({
         where: { id: recordId },
       });
     } catch (error) {
-      console.error('Error deleting attendance record:', error);
+      logger.error('error deleting attendance record', { err: error });
       throw new Error('Failed to delete attendance record');
     }
   }

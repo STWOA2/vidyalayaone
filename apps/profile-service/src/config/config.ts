@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ 
+dotenv.config({
   path: path.resolve(__dirname, '../../.env')
 });
 
@@ -26,8 +26,12 @@ interface Config {
     school: ServiceConfig;
     auth: ServiceConfig;
   };
-  googleCloud: {
-    bucketName: string;
+  aws: {
+    region: string;
+    s3BucketName: string;
+  };
+  contextToken: {
+    publicKeyPem: string;
   };
 }
 
@@ -53,8 +57,12 @@ const config: Config = {
       timeout: parseInt(process.env.AUTH_SERVICE_TIMEOUT || '30000', 10),
     },
   },
-  googleCloud: {
-    bucketName: process.env.GOOGLE_CLOUD_BUCKET_NAME || '',
+  aws: {
+    region: process.env.AWS_REGION || 'me-central-1',
+    s3BucketName: process.env.AWS_S3_BUCKET_NAME || '',
+  },
+  contextToken: {
+    publicKeyPem: process.env.CONTEXT_TOKEN_PUBLIC_KEY || '',
   },
 };
 

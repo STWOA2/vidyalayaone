@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
-import { assignClassTeacherSchema } from '../validations/validationSchemas';
+import DatabaseService from '../services/database';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
+import { assignClassTeacherSchema } from '../validations/validationSchemas';
 
 const { prisma } = DatabaseService;
 
@@ -12,11 +13,9 @@ export async function assignClassTeacher(req: Request, res: Response): Promise<v
     if (!validation.success) return;
 
     const { sectionId, teacherId } = validation.data;
-    const userData = getUser(req);
-    const { context } = getSchoolContext(req);
+    const claims = req.claims!;
 
-    // Check permissions - only admin can assign class teachers
-    if (!await hasPermission(PERMISSIONS.SECTION.UPDATE, userData)) {
+    if (!hasPermission(PERMISSIONS.SECTION.UPDATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'Insufficient permissions to assign class teacher' },
@@ -25,18 +24,12 @@ export async function assignClassTeacher(req: Request, res: Response): Promise<v
       return;
     }
 
-    // Verify section exists and get related information
     const section = await prisma.section.findUnique({
       where: { id: sectionId },
       include: {
         class: {
           include: {
-            school: {
-              select: {
-                id: true,
-                name: true
-              }
-            }
+            school: { select: { id: true, name: true } }
           }
         }
       }
@@ -51,43 +44,31 @@ export async function assignClassTeacher(req: Request, res: Response): Promise<v
       return;
     }
 
-    // For platform context, allow any school
-    // For school context, verify user belongs to the same school
-    if (context === 'school') {
-      const schoolContext = getSchoolContext(req);
-      if (schoolContext.schoolId !== section.class.school.id) {
-        res.status(403).json({
-          success: false,
-          error: { message: 'Access denied: You can only assign teachers to sections in your school' },
-          timestamp: new Date().toISOString()
-        });
-        return;
-      }
+    if (claims.schoolId && claims.schoolId !== section.class.school.id) {
+      res.status(403).json({
+        success: false,
+        error: { message: 'Access denied: You can only assign teachers to sections in your school' },
+        timestamp: new Date().toISOString()
+      });
+      return;
     }
 
-    // Update the section with the new class teacher
     const updatedSection = await prisma.section.update({
       where: { id: sectionId },
-      data: { 
-        classTeacherId: teacherId,
-        updatedAt: new Date()
-      },
+      data: { classTeacherId: teacherId },
       include: {
         class: {
           select: {
             id: true,
             name: true,
             academicYear: true,
-            school: {
-              select: {
-                id: true,
-                name: true
-              }
-            }
+            school: { select: { id: true, name: true } }
           }
         }
       }
     });
+
+    logger.info('Class teacher assigned', { sectionId, teacherId, assignedBy: claims.sub });
 
     res.status(200).json({
       success: true,
@@ -110,15 +91,12 @@ export async function assignClassTeacher(req: Request, res: Response): Promise<v
       message: 'Class teacher assigned successfully',
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error assigning class teacher:', error);
-    
+    logger.error('Error assigning class teacher', { error });
     res.status(500).json({
       success: false,
-      error: { 
+      error: {
         message: 'An unexpected error occurred while assigning class teacher',
-        details: process.env.NODE_ENV === 'development' ? error.message : undefined
       },
       timestamp: new Date().toISOString()
     });

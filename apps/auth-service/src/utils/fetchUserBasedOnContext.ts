@@ -4,8 +4,8 @@ export async function fetchUserByUsernameAndContext(res: Response, prisma: any, 
   let user;
 
   if (context === 'platform') {
-    user = await prisma.user.findUnique({
-      where: { username },
+    user = await prisma.user.findFirst({
+      where: { username, schoolId: null },
     });
     if (!user) {
       res.status(404).json({
@@ -16,16 +16,6 @@ export async function fetchUserByUsernameAndContext(res: Response, prisma: any, 
       return;
     }
   } else if (context === 'school') {
-
-    console.log('Fetching user for school context:', { username, schoolId });
-
-    const tempUser = await prisma.user.findUnique({
-      where: { username },
-    });
-    
-    console.log('User fetched by username:', tempUser);
-    console.log('School ID:', schoolId);
-    
     user = await prisma.user.findFirst({
       where: { username, schoolId },
     });
@@ -55,10 +45,10 @@ export async function fetchUserByUsernameAndContext(res: Response, prisma: any, 
     return;
   }
 
-  if (!user.isEmailVerified) {
+  if (!user.isEmailVerified && !user.isPhoneVerified) {
     res.status(403).json({
       success: false,
-      error: { message: 'Email address not verified' },
+      error: { message: 'Account not verified' },
       timestamp: new Date().toISOString()
     });
     return;

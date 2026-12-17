@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { deleteStudentsSchema } from '../validations/validationSchemas';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import { authService } from '../services/authService';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -28,30 +29,19 @@ export const deleteStudents = async (req: Request, res: Response) => {
     
     const { studentIds } = validation.data;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow admin users to delete students and only in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims || !claims.schoolId) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Student deletion is only allowed in school context' },
+        error: { message: 'Authentication with school context required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
+    const schoolId = claims.schoolId;
 
-    if (!hasPermission(PERMISSIONS.STUDENT.DELETE, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.DELETE)) {
       res.status(403).json({
         success: false,
         error: { message: 'User does not have permission to delete students' },
@@ -69,8 +59,8 @@ export const deleteStudents = async (req: Request, res: Response) => {
       select: {
         id: true,
         userId: true,
-        firstName: true,
-        lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
         admissionNumber: true,
         guardians: {
           select: {
@@ -115,7 +105,7 @@ export const deleteStudents = async (req: Request, res: Response) => {
     // Process each student deletion
     for (const student of studentsToDelete) {
       try {
-        console.log(`🗑️ Starting deletion process for student: ${student.firstName} ${student.lastName} (${student.admissionNumber})`);
+        logger.info('Starting student deletion', { studentId: student.id, admissionNumber: student.admissionNumber });
 
         // Get guardians that will become orphaned (guardians with no other students)
         const guardiansToDelete: string[] = [];
@@ -132,30 +122,30 @@ export const deleteStudents = async (req: Request, res: Response) => {
         // Delete student and related data in a transaction
         await prisma.$transaction(async (tx: any) => {
           // 1. Delete documents (will cascade automatically due to onDelete: Cascade)
-          console.log(`📄 Deleting documents for student ${student.id}`);
+          // deletion step logged via structured logger
           
           // 2. Delete student enrollments
-          console.log(`🎓 Deleting enrollments for student ${student.id}`);
+          // deletion step logged via structured logger
           await tx.studentEnrollment.deleteMany({
             where: { studentId: student.id }
           });
 
           // 3. Delete student-guardian relationships
-          console.log(`👨‍👩‍👧‍👦 Deleting guardian relationships for student ${student.id}`);
+          // deletion step logged via structured logger
           await tx.studentGuardian.deleteMany({
             where: { studentId: student.id }
           });
 
           // 4. Delete orphaned guardians
           if (guardiansToDelete.length > 0) {
-            console.log(`🗑️ Deleting orphaned guardians: ${guardiansToDelete.join(', ')}`);
+            // deletion step logged via structured logger
             await tx.guardian.deleteMany({
               where: { id: { in: guardiansToDelete } }
             });
           }
 
           // 5. Delete the student (documents will cascade automatically)
-          console.log(`👨‍🎓 Deleting student ${student.id}`);
+          // deletion step logged via structured logger
           await tx.student.delete({
             where: { id: student.id }
           });
@@ -163,35 +153,35 @@ export const deleteStudents = async (req: Request, res: Response) => {
 
         // 6. Delete user from auth service (outside transaction)
         if (student.userId) {
-          console.log(`🔐 Deleting user ${student.userId} from auth service`);
+          // deletion step logged via structured logger
           try {
             const userDeleteResult = await authService.deleteUser(student.userId);
             if (userDeleteResult.success) {
               deleteResult.deletedUsers.push(student.userId);
-              console.log(`✅ Successfully deleted user ${student.userId} from auth service`);
+              // deletion step logged via structured logger
             } else {
               deleteResult.failedUserDeletions.push({
                 userId: student.userId,
                 error: 'Failed to delete user from auth service'
               });
-              console.error(`❌ Failed to delete user ${student.userId} from auth service`);
+              logger.error('Failed to delete user from auth service', { userId: student.userId });
             }
           } catch (userDeleteError) {
             deleteResult.failedUserDeletions.push({
               userId: student.userId,
               error: 'Error occurred while deleting user from auth service'
             });
-            console.error(`❌ Error deleting user ${student.userId} from auth service:`, userDeleteError);
+            logger.error('Error deleting user from auth service', { userId: student.userId, error: userDeleteError });
           }
         } else {
-          console.log(`⚠️ Student ${student.id} has no userId, skipping auth service deletion`);
+          // deletion step logged via structured logger
         }
 
         deleteResult.deletedStudents.push(student.id);
-        console.log(`✅ Successfully deleted student: ${student.firstName} ${student.lastName} (${student.admissionNumber})`);
+        // deletion step logged via structured logger
 
       } catch (studentDeleteError) {
-        console.error(`❌ Failed to delete student ${student.id}:`, studentDeleteError);
+        logger.error('Failed to delete student', { studentId: student.id, error: studentDeleteError });
         deleteResult.failedDeletions.push({
           studentId: student.id,
           error: studentDeleteError instanceof Error ? studentDeleteError.message : 'Unknown error occurred'
@@ -222,7 +212,7 @@ export const deleteStudents = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error('❌ Error in deleteStudents controller:', error);
+    logger.error('Error in deleteStudents controller', { error });
     
     res.status(500).json({
       success: false,

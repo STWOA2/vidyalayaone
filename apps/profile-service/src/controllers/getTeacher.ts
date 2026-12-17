@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import axios from 'axios';
 import config from '../config/config';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -11,7 +11,6 @@ export async function getTeacher(req: Request, res: Response) {
   try {
     const { id } = req.params;
 
-    // Validate teacher ID parameter
     if (!id) {
       res.status(400).json({
         success: false,
@@ -21,31 +20,17 @@ export async function getTeacher(req: Request, res: Response) {
       return;
     }
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Teacher access is only allowed in school context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check permissions
-    if (!hasPermission(PERMISSIONS.TEACHER.VIEW, user)) {
+    if (!hasPermission(PERMISSIONS.TEACHER.VIEW)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view teacher details' },
@@ -54,11 +39,10 @@ export async function getTeacher(req: Request, res: Response) {
       return;
     }
 
-    // Fetch teacher from database
     const teacher = await prisma.teacher.findFirst({
       where: {
         id,
-        schoolId // Ensure teacher belongs to the current school
+        schoolId: claims.schoolId
       },
       include: {
         documents: true
@@ -74,7 +58,6 @@ export async function getTeacher(req: Request, res: Response) {
       return;
     }
 
-    // Get user details from auth service if needed
     let userDetails = null;
     try {
       const userResponse = await axios.get(
@@ -82,62 +65,59 @@ export async function getTeacher(req: Request, res: Response) {
         {
           timeout: config.services.auth.timeout,
           headers: {
-            'X-Internal-Request': 'true'
+            'x-context-token': req.headers['x-context-token'] as string
           }
         }
       );
-      
+
       if (userResponse.data?.success) {
         userDetails = userResponse.data.data.user;
       }
     } catch (error) {
-      console.warn('⚠️ Failed to fetch user details from auth service:', error);
-      // Continue without user details
+      logger.warn('Failed to fetch user details from auth service', { error });
     }
 
-    // Get subject details if teacher has subjects assigned
-    let subjectDetails = [];
+    let subjectDetails: any[] = [];
     if (teacher.subjectIds && teacher.subjectIds.length > 0) {
       try {
         const subjectsResponse = await axios.post(
           `${config.services.school.url}/api/v1/internal/subjects/bulk`,
           {
             subjectIds: teacher.subjectIds,
-            schoolId
+            schoolId: claims.schoolId
           },
           {
             timeout: config.services.school.timeout,
             headers: {
-              'X-Internal-Request': 'true'
+              'x-context-token': req.headers['x-context-token'] as string
             }
           }
         );
-        
+
         if (subjectsResponse.data?.success) {
           subjectDetails = subjectsResponse.data.data.subjects;
         }
       } catch (error) {
-        console.warn('⚠️ Failed to fetch subject details from school service:', error);
-        // Continue without subject details
+        logger.warn('Failed to fetch subject details from school service', { error });
       }
     }
 
-    // Prepare response data
     const responseData = {
       teacher: {
         id: teacher.id,
         userId: teacher.userId,
         employeeId: teacher.employeeId,
         schoolId: teacher.schoolId,
-        firstName: teacher.firstName,
-        lastName: teacher.lastName,
-        fullName: `${teacher.firstName} ${teacher.lastName}`,
+        firstNameEn: teacher.firstNameEn,
+        lastNameEn: teacher.lastNameEn,
+        firstNameAr: teacher.firstNameAr,
+        lastNameAr: teacher.lastNameAr,
+        fullName: `${teacher.firstNameEn} ${teacher.lastNameEn}`,
         gender: teacher.gender,
         bloodGroup: teacher.bloodGroup,
         maritalStatus: teacher.maritalStatus,
         dateOfBirth: teacher.dateOfBirth,
-        category: teacher.category,
-        religion: teacher.religion,
+        nationality: teacher.nationality,
         qualifications: teacher.qualifications,
         experienceYears: teacher.experienceYears,
         joiningDate: teacher.joiningDate,
@@ -167,9 +147,8 @@ export async function getTeacher(req: Request, res: Response) {
     });
 
   } catch (error: any) {
-    console.error('Error fetching teacher:', error);
+    logger.error('Failed to fetch teacher', { error });
 
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       res.status(400).json({
         success: false,

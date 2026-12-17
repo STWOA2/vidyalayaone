@@ -9,38 +9,26 @@ import {
   exportAttendanceSchema,
 } from '../validations/attendanceSchemas';
 
-// Mark attendance for a class
 export const markAttendance = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   try {
-    // Validate request
     const validatedData = markAttendanceSchema.parse({
       body: req.body,
     });
 
     const { classId, sectionId, attendanceDate, attendanceRecords } = validatedData.body;
-    
-    // Get user info from auth middleware (assuming it's added to req.user)
-    const attendanceTakerId = (req as any).user?.id;
-    const schoolId = (req as any).user?.schoolId;
-
-    if (!attendanceTakerId || !schoolId) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required',
-      });
-    }
+    const claims = req.claims!;
 
     const result = await attendanceService.markAttendance(
       classId,
       sectionId,
       attendanceDate,
       attendanceRecords,
-      attendanceTakerId,
-      schoolId
+      claims.sub,
+      claims.schoolId
     );
 
     return res.status(201).json({
@@ -61,7 +49,6 @@ export const markAttendance = async (
   }
 };
 
-// Get class attendance
 export const getClassAttendance = async (
   req: Request,
   res: Response,
@@ -102,7 +89,6 @@ export const getClassAttendance = async (
   }
 };
 
-// Get student attendance
 export const getStudentAttendance = async (
   req: Request,
   res: Response,
@@ -147,7 +133,6 @@ export const getStudentAttendance = async (
   }
 };
 
-// Get attendance statistics
 export const getAttendanceStats = async (
   req: Request,
   res: Response,
@@ -179,7 +164,6 @@ export const getAttendanceStats = async (
   }
 };
 
-// Update attendance record
 export const updateAttendanceRecord = async (
   req: Request,
   res: Response,
@@ -212,7 +196,6 @@ export const updateAttendanceRecord = async (
   }
 };
 
-// Export attendance data
 export const exportAttendance = async (
   req: Request,
   res: Response,
@@ -233,7 +216,6 @@ export const exportAttendance = async (
     );
 
     if (format === 'csv') {
-      // Generate CSV
       const csvHeader = 'Student ID,Date,Status,Notes,Marked By,Created At\n';
       const csvData = records
         .map(record => [
@@ -252,7 +234,6 @@ export const exportAttendance = async (
       res.setHeader('Content-Disposition', `attachment; filename="attendance_${classId}_${startDate}_${endDate}.csv"`);
       return res.status(200).send(csv);
     } else {
-      // Return JSON for Excel processing on frontend
       return res.status(200).json({
         success: true,
         message: 'Attendance data exported successfully',

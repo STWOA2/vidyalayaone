@@ -14,7 +14,7 @@ export async function resendOtp(req: Request, res: Response) {
 
     const { username, purpose } = validation.data;
 
-    const user = await prisma.user.findUnique({ where: { username } });
+    const user = await prisma.user.findFirst({ where: { username } });
     if (!user) {
       res.status(404).json({
         success: false,

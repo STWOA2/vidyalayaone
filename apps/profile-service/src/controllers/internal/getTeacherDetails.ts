@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import DatabaseService from "../../services/database";
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getTeacherDetails(req: Request, res: Response): Promise<void> {
   try {
     const { teacherId } = req.params;
-    
+
     if (!teacherId) {
       res.status(400).json({
         success: false,
@@ -16,24 +17,24 @@ export async function getTeacherDetails(req: Request, res: Response): Promise<vo
       return;
     }
 
-    // Verify this is an internal request
-    const isInternalRequest = req.headers['x-internal-request'] === 'true';
-    if (!isInternalRequest) {
-      res.status(403).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'This endpoint is only accessible for internal service requests' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Fetch teacher details
     const teacher = await prisma.teacher.findUnique({
       where: { id: teacherId },
       select: {
         id: true,
-        firstName: true,
-        lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
+        firstNameAr: true,
+        lastNameAr: true,
         employeeId: true,
         schoolId: true,
         gender: true,
@@ -57,9 +58,11 @@ export async function getTeacherDetails(req: Request, res: Response): Promise<vo
       data: {
         teacher: {
           id: teacher.id,
-          firstName: teacher.firstName,
-          lastName: teacher.lastName,
-          fullName: `${teacher.firstName} ${teacher.lastName}`,
+          firstNameEn: teacher.firstNameEn,
+          lastNameEn: teacher.lastNameEn,
+          firstNameAr: teacher.firstNameAr,
+          lastNameAr: teacher.lastNameAr,
+          fullName: `${teacher.firstNameEn} ${teacher.lastNameEn}`,
           employeeId: teacher.employeeId,
           schoolId: teacher.schoolId,
           gender: teacher.gender,
@@ -72,8 +75,8 @@ export async function getTeacherDetails(req: Request, res: Response): Promise<vo
     });
 
   } catch (error: any) {
-    console.error('Error fetching teacher details (internal):', error);
-    
+    logger.error('Failed to fetch teacher details (internal)', { error });
+
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching teacher details' },

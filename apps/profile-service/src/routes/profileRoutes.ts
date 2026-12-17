@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createStudent } from '../controllers/createStudent';
-import { createStudentApplication } from '../controllers/createStudentApplication';
+
 import { updateStudent } from '../controllers/updateStudent';
 import { deleteStudents } from '../controllers/deleteStudents';
 import { getStudent } from '../controllers/getStudent';
@@ -34,7 +34,7 @@ const profileLimiter = rateLimit({
 
 // Student routes
 router.post('/students', profileLimiter, createStudent);
-router.post('/students/apply', createStudentApplication); // Unprotected route for student applications
+
 router.patch('/students/:id', profileLimiter, updateStudent);
 router.delete('/students', profileLimiter, deleteStudents);
 router.get('/students/:id', profileLimiter, getStudent);

@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { getStudentAttendanceSchema } from '../validations/attendanceSchemas';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -16,18 +17,7 @@ export async function getStudentAttendance(req: Request, res: Response): Promise
 
     const { studentId } = validation.data.params;
     const { startDate, endDate, limit = 50, offset = 0 } = validation.data.query;
-    const { context, schoolId } = getSchoolContext(req);
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Build date filter
     let dateFilter: any = {};
     if (startDate && endDate) {
       dateFilter.attendanceDate = {
@@ -48,7 +38,6 @@ export async function getStudentAttendance(req: Request, res: Response): Promise
       prisma.studentAttendance.findMany({
         where: {
           studentId: studentId,
-          schoolId: schoolId,
           ...dateFilter
         },
         orderBy: [
@@ -61,7 +50,6 @@ export async function getStudentAttendance(req: Request, res: Response): Promise
       prisma.studentAttendance.count({
         where: {
           studentId: studentId,
-          schoolId: schoolId,
           ...dateFilter
         }
       })
@@ -87,7 +75,7 @@ export async function getStudentAttendance(req: Request, res: Response): Promise
     });
 
   } catch (error) {
-    console.error('Error getting student attendance:', error);
+    logger.error('error getting student attendance', { err: error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching student attendance' },

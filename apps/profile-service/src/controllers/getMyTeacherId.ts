@@ -1,54 +1,32 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getUser, getSchoolContext } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getMyTeacherId(req: Request, res: Response): Promise<void> {
   try {
-    const userData = getUser(req);
-    const userId = userData?.id;
-    const { context, schoolId } = getSchoolContext(req);
-
-    if (!userId) {
+    const claims = req.claims;
+    if (!claims) {
       res.status(401).json({
         success: false,
-        error: { message: 'User authentication required' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (context !== 'school') {
-      res.status(403).json({
-        success: false,
-        error: { message: 'Context must be school' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'SchoolId context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Find the teacher record for the logged-in user
     const teacher = await prisma.teacher.findFirst({
       where: {
-        userId: userId,
-        schoolId: schoolId
+        userId: claims.sub,
+        schoolId: claims.schoolId
       },
       select: {
         id: true,
         userId: true,
         schoolId: true,
-        firstName: true,
-        lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
         employeeId: true
       }
     });
@@ -69,15 +47,15 @@ export async function getMyTeacherId(req: Request, res: Response): Promise<void>
         teacherId: teacher.id,
         userId: teacher.userId,
         schoolId: teacher.schoolId,
-        firstName: teacher.firstName,
-        lastName: teacher.lastName,
+        firstNameEn: teacher.firstNameEn,
+        lastNameEn: teacher.lastNameEn,
         employeeId: teacher.employeeId
       },
       timestamp: new Date().toISOString()
     });
 
   } catch (error) {
-    console.error('Error fetching teacher ID:', error);
+    logger.error('Failed to fetch teacher ID', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching teacher ID' },

@@ -6,6 +6,7 @@ export const PERMISSIONS = {
     UPDATE: "student.update",
     DELETE: "student.delete",
     VIEW: "student.view",
+    VIEW_OWN: "student.view_own",
     VIEW_DETAILS: "student.view_details",
     MANAGE_ENROLLMENT: "student.manage_enrollment",
   },
@@ -80,6 +81,7 @@ export const PERMISSIONS = {
     UPDATE: "fee.update",
     DELETE: "fee.delete",
     COLLECT: "fee.collect",
+    PAY: "fee.pay",
     VIEW_REPORTS: "fee.view_reports",
     VIEW_OWN: "fee.view_own",
   },
@@ -112,6 +114,7 @@ export const PERMISSIONS = {
     UPDATE: "school.update",
     APPROVE: "school.approve",
     MANAGE_SETTINGS: "school.manage_settings",
+    MANAGE_PLAN: "school.manage_plan",
     VIEW_ANALYTICS: "school.view_analytics",
   },
   PLATFORM: {

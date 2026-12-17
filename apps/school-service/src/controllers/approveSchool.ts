@@ -1,39 +1,16 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function approveSchool(req: Request, res: Response): Promise<void> {
   try {
     const { schoolId } = req.params;
+    const claims = req.claims!;
 
-    
-    const userData = getUser(req);
-    console.log(userData);
-    const userId = userData?.id;
-    const { context } = getSchoolContext(req);
-
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School can only be approved in platform context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'User authentication required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if(!await hasPermission(PERMISSIONS.SCHOOL.APPROVE, userData)) {
+    if (!hasPermission(PERMISSIONS.SCHOOL.APPROVE)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to approve schools' },
@@ -51,7 +28,6 @@ export async function approveSchool(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    // Find the existing school
     const existingSchool = await prisma.school.findUnique({
       where: { id: schoolId }
     });
@@ -67,14 +43,14 @@ export async function approveSchool(req: Request, res: Response): Promise<void> 
 
     const updatedSchool = await prisma.school.update({
       where: { id: schoolId },
-      data: {
-        isActive: true,
-      }
+      data: { isActive: true }
     });
+
+    logger.info('School approved', { schoolId, approvedBy: claims.sub });
 
     res.status(200).json({
       success: true,
-      message: "School activated successfully.",
+      message: 'School activated successfully.',
       data: {
         school: {
           id: updatedSchool.id,
@@ -97,14 +73,12 @@ export async function approveSchool(req: Request, res: Response): Promise<void> 
       },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('School activation  error:', error);
+    logger.error('School activation error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to activate school' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

@@ -1,15 +1,13 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getSchoolById(req: Request, res: Response): Promise<void> {
   try {
     const { schoolId } = req.params;
-
-    const userData = getUser(req);
 
     if (!schoolId) {
       res.status(400).json({
@@ -20,7 +18,7 @@ export async function getSchoolById(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    if (!await hasPermission(PERMISSIONS.SCHOOL.GET, userData)) {
+    if (!hasPermission(PERMISSIONS.SCHOOL.GET)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view school details' },
@@ -29,11 +27,8 @@ export async function getSchoolById(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    // Use the new school table instead of tenant
     const school = await prisma.school.findUnique({
-      where: { 
-        id: schoolId,
-      },
+      where: { id: schoolId },
     });
 
     if (!school) {
@@ -44,15 +39,6 @@ export async function getSchoolById(req: Request, res: Response): Promise<void> 
       });
       return;
     }
-
-    // if (!school.isActive) {
-    //   res.status(404).json({
-    //     success: false,
-    //     error: { message: 'School is not active' },
-    //     timestamp: new Date().toISOString()
-    //   });
-    //   return;
-    // }
 
     res.status(200).json({
       success: true,
@@ -79,14 +65,12 @@ export async function getSchoolById(req: Request, res: Response): Promise<void> 
       },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('Get school by ID error:', error);
+    logger.error('Get school by ID error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to fetch school details' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

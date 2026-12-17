@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import { rejectStudentApplicationSchema } from '../validations/validationSchemas';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -10,7 +10,6 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Validate student ID parameter
     if (!id) {
       res.status(400).json({
         success: false,
@@ -20,31 +19,17 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
       return;
     }
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Student application access is only allowed in school context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check permissions
-    if (!hasPermission(PERMISSIONS.ADMISSION.REJECT, user)) {
+    if (!hasPermission(PERMISSIONS.ADMISSION.REJECT)) {
       res.status(403).json({
         success: false,
         error: { message: 'Insufficient permissions to reject student applications' },
@@ -53,12 +38,11 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
       return;
     }
 
-    // Validate request body (optional reason)
     const validation = rejectStudentApplicationSchema.safeParse(req.body);
     if (!validation.success) {
       res.status(400).json({
         success: false,
-        error: { 
+        error: {
           message: 'Validation failed',
           details: validation.error.issues
         },
@@ -69,11 +53,10 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
 
     const { reason } = validation.data;
 
-    // Find the student application
     const student = await prisma.student.findFirst({
       where: {
         id,
-        schoolId,
+        schoolId: claims.schoolId,
         status: 'PENDING'
       },
       include: {
@@ -96,7 +79,6 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
       return;
     }
 
-    // Update student status to rejected
     const updatedStudent = await prisma.student.update({
       where: { id },
       data: {
@@ -105,7 +87,7 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
           ...(student.metaData as any || {}),
           rejectionReason: reason,
           rejectedAt: new Date().toISOString(),
-          rejectedBy: user.id
+          rejectedBy: claims.sub
         }
       },
       include: {
@@ -129,7 +111,7 @@ export const rejectStudentApplication = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error('Error rejecting student application:', error);
+    logger.error('Failed to reject student application', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while rejecting student application' },

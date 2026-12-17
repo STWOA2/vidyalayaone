@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ 
+dotenv.config({
   path: path.resolve(__dirname, '../../.env')
 });
 
@@ -17,12 +17,15 @@ interface Config {
   jwt: {
     accessSecret: string;
     refreshSecret: string;
+    resetSecret: string;
     accessExpiresIn: string;
     refreshExpiresIn: string;
+    resetExpiresIn: string;
   };
   security: {
     bcryptSaltRounds: number;
     otpExpiresIn: number;
+    otpMaxAttempts: number;
     maxLoginAttempts: number;
     lockoutTime: number;
   };
@@ -30,8 +33,10 @@ interface Config {
     origin: (string | RegExp)[];
   };
   sms: {
-    fast2smsApiKey: string,
-    testNumbers: string
+    provider: 'twilio' | 'mock';
+    twilioAccountSid: string;
+    twilioAuthToken: string;
+    twilioFromNumber: string;
   };
   services: {
     school: {
@@ -46,6 +51,9 @@ interface Config {
     smtpPass: string;
     smtpFrom: string;
   };
+  contextToken: {
+    publicKeyPem: string;
+  };
 }
 
 const rawCorsOrigins = process.env.CORS_ORIGIN
@@ -54,13 +62,12 @@ const rawCorsOrigins = process.env.CORS_ORIGIN
 
 const parsedCorsOrigins = rawCorsOrigins.map(origin => {
   if (origin.includes('*')) {
-    // convert *.vidyalayaone.com → regex
     const regex = new RegExp(
       '^' + origin.replace(/\./g, '\\.').replace('*', '([a-z0-9-]+)') + '$'
     );
     return regex;
   }
-  return origin; // exact match
+  return origin;
 });
 
 const config: Config = {
@@ -75,12 +82,15 @@ const config: Config = {
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || '',
     refreshSecret: process.env.JWT_REFRESH_SECRET || '',
+    resetSecret: process.env.JWT_RESET_SECRET || process.env.JWT_ACCESS_SECRET || '',
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '7d',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    resetExpiresIn: process.env.JWT_RESET_EXPIRES_IN || '15m',
   },
   security: {
     bcryptSaltRounds: parseInt(process.env.BCRYPT_SALT_ROUNDS || '12', 10),
     otpExpiresIn: parseInt(process.env.OTP_EXPIRES_IN || '10', 10),
+    otpMaxAttempts: parseInt(process.env.OTP_MAX_ATTEMPTS || '5', 10),
     maxLoginAttempts: parseInt(process.env.MAX_LOGIN_ATTEMPTS || '5', 10),
     lockoutTime: parseInt(process.env.LOCKOUT_TIME || '15', 10),
   },
@@ -88,8 +98,10 @@ const config: Config = {
     origin: parsedCorsOrigins,
   },
   sms: {
-    fast2smsApiKey: process.env.FAST2SMS_API_KEY || '',
-    testNumbers: process.env.SMS_TEST_NUMBERS || '',
+    provider: (process.env.SMS_PROVIDER as 'twilio' | 'mock') || 'mock',
+    twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',
+    twilioAuthToken: process.env.TWILIO_AUTH_TOKEN || '',
+    twilioFromNumber: process.env.TWILIO_FROM_NUMBER || '',
   },
   services: {
     school: {
@@ -103,6 +115,9 @@ const config: Config = {
     smtpUser: process.env.SES_SMTP_USER || '',
     smtpPass: process.env.SES_SMTP_PASS || '',
     smtpFrom: process.env.SES_SMTP_FROM || '',
+  },
+  contextToken: {
+    publicKeyPem: process.env.CONTEXT_TOKEN_PUBLIC_KEY || '',
   },
 };
 

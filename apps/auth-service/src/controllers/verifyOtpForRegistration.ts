@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { verifyOTPByUserId } from '../services/otpService';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { verifyOtpForRegistrationSchema } from '../validations/validationSchemas';
 import { OtpPurpose } from '../generated/client';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -12,7 +13,7 @@ export async function verifyOtpForRegistration(req: Request, res: Response) {
     const validation = validateInput(verifyOtpForRegistrationSchema, req.body, res);
     if (!validation.success) return;
     const { username, otp } = validation.data;
-    const { context } = getSchoolContext(req);
+    const context = (req.headers['x-context'] as string) || 'platform';
 
     if (context !== 'platform') {
       res.status(400).json({
@@ -23,7 +24,9 @@ export async function verifyOtpForRegistration(req: Request, res: Response) {
       return;
     }
 
-    const user = await prisma.user.findUnique({ where: { username } });
+    const user = await prisma.user.findFirst({
+      where: { username, schoolId: null },
+    });
     if (!user) {
       res.status(404).json({
         success: false,
@@ -42,7 +45,6 @@ export async function verifyOtpForRegistration(req: Request, res: Response) {
       return;
     }
 
-    // Verify OTP
     const valid = await verifyOTPByUserId(user.id, otp, OtpPurpose.registration);
     if (!valid) {
       res.status(400).json({
@@ -53,7 +55,6 @@ export async function verifyOtpForRegistration(req: Request, res: Response) {
       return;
     }
 
-    // Update verification status
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -68,17 +69,12 @@ export async function verifyOtpForRegistration(req: Request, res: Response) {
       data: {},
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error: any) {
-    console.error('Verify OTP error:', error);
+    logger.error('Verify OTP error', { error: error.message });
     res.status(500).json({
       success: false,
-      error: {
-        message: 'OTP verification failed',
-        details: error?.message || 'Unexpected error occurred'
-      },
+      error: { message: 'OTP verification failed' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

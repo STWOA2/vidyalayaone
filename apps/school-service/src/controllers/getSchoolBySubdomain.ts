@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
+import DatabaseService from '../services/database';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -17,9 +18,7 @@ export async function getSchoolBySubdomain(req: Request, res: Response): Promise
     }
 
     const school = await prisma.school.findUnique({
-      where: {
-        subdomain: subdomain
-      }
+      where: { subdomain }
     });
 
     if (!school) {
@@ -29,7 +28,7 @@ export async function getSchoolBySubdomain(req: Request, res: Response): Promise
         timestamp: new Date().toISOString()
       });
       return;
-    } 
+    }
 
     if (!school.isActive) {
       res.status(404).json({
@@ -61,19 +60,16 @@ export async function getSchoolBySubdomain(req: Request, res: Response): Promise
           isActive: school.isActive,
           created_at: school.createdAt,
           updated_at: school.updatedAt,
-          testing: "testing"
         }
       },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('School fetching error:', error); // Updated error message
+    logger.error('School fetching error', { error });
     res.status(500).json({
       success: false,
-      error: { message: 'Failed to fetch school data' }, // Updated error message
+      error: { message: 'Failed to fetch school data' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
-import config from "../config/config";
+import DatabaseService from '../services/database';
+import { validateInput } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
+import config from '../config/config';
 import axios from 'axios';
 import { createSchoolSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 
 const { prisma } = DatabaseService;
 
@@ -14,40 +15,9 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
     if (!validation.success) return;
 
     const { name, subdomain, address, level, board, schoolCode, phoneNumbers, email, principalName, establishedYear, language, metaData } = validation.data;
-    const userData = getUser(req);
-    const userId = userData?.id;
-    const roleId = userData?.roleId;
-    const { context } = getSchoolContext(req);
+    const claims = req.claims!;
 
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Provided context must be platform' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'User authentication required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!roleId) {
-      res.status(500).json({
-        success: false,
-        error: { message: 'User role not found. Please contact support.' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-    
-
-    if (!hasPermission(PERMISSIONS.SCHOOL.CREATE, userData)) {
+    if (!hasPermission(PERMISSIONS.SCHOOL.CREATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'User does not have permission to create school' },
@@ -56,7 +26,6 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Check if school name already exists
     const existingSchoolname = await prisma.school.findUnique({
       where: { name }
     });
@@ -70,7 +39,6 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Check if school with given subdomain already exists
     const existingSubdomain = await prisma.school.findUnique({
       where: { subdomain }
     });
@@ -84,21 +52,21 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // check if school code already exists
-    const existingSchoolCode = await prisma.school.findUnique({
-      where: { schoolCode }
-    });
-
-    if (existingSchoolCode) {
-      res.status(409).json({
-        success: false,
-        error: { message: 'School code already exists' },
-        timestamp: new Date().toISOString()
+    if (schoolCode) {
+      const existingSchoolCode = await prisma.school.findUnique({
+        where: { schoolCode }
       });
-      return;
+
+      if (existingSchoolCode) {
+        res.status(409).json({
+          success: false,
+          error: { message: 'School code already exists' },
+          timestamp: new Date().toISOString()
+        });
+        return;
+      }
     }
 
-    // Create school record
     const school = await prisma.school.create({
       data: {
         name,
@@ -116,25 +84,19 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
       }
     });
 
-    // Update user's schoolId in auth service
     try {
-
-      console.log(config.authServiceUrl);
-
+      const contextToken = req.headers['x-context-token'] as string | undefined;
       const authServiceResponse = await axios.post(
-        `${config.authServiceUrl}/api/v1/auth/update-admin-with-schoolId`,
-        { schoolId: school.id, userId: userId },
+        `${config.services.auth.url}/api/v1/auth/update-admin-with-schoolId`,
+        { schoolId: school.id, userId: claims.sub },
         {
-          timeout: config.authServiceTimeout
+          timeout: config.services.auth.timeout,
+          headers: contextToken ? { 'x-context-token': contextToken } : {},
         }
       );
 
       if (!authServiceResponse.data.success) {
-        // Rollback: Delete the created school
-        await prisma.school.delete({
-          where: { id: school.id }
-        });
-        
+        await prisma.school.delete({ where: { id: school.id } });
         res.status(500).json({
           success: false,
           error: { message: 'Failed to update user school association. School creation rolled back.' },
@@ -143,21 +105,17 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
         return;
       }
     } catch (authServiceError: any) {
-      console.error('Auth service error:', authServiceError);
-      
-      // Rollback: Delete the created school
+      logger.error('Auth service error during school creation', { error: authServiceError.message, schoolId: school.id });
+
       try {
-        await prisma.school.delete({
-          where: { id: school.id }
-        });
+        await prisma.school.delete({ where: { id: school.id } });
       } catch (rollbackError) {
-        console.error('Rollback error:', rollbackError);
-        // Log the error but still return the auth service error to user
+        logger.error('Rollback error after auth service failure', { error: rollbackError, schoolId: school.id });
       }
-      
+
       res.status(500).json({
         success: false,
-        error: { 
+        error: {
           message: 'Failed to update user school association. School creation rolled back.',
           details: authServiceError.response?.data?.error?.message || authServiceError.message
         },
@@ -166,11 +124,11 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // TODO: Send notification to admin about school creation
+    logger.info('School created', { schoolId: school.id, subdomain: school.subdomain, createdBy: claims.sub });
 
     res.status(201).json({
       success: true,
-      message: "School created successfully.",
+      message: 'School created successfully.',
       data: {
         school: {
           id: school.id,
@@ -186,20 +144,16 @@ export async function createSchool(req: Request, res: Response): Promise<void> {
           establishedYear: school.establishedYear,
           full_url: `https://${school.subdomain}.vidyalayaone.com`,
         },
-        createdBy: {
-          id: userId,
-        },
+        createdBy: { id: claims.sub },
       },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('Create school error:', error);
+    logger.error('Create school error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to create school' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

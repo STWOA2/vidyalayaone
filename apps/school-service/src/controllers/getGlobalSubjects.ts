@@ -1,11 +1,11 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
+import DatabaseService from '../services/database';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getGlobalSubjects(req: Request, res: Response): Promise<void> {
   try {
-    // Get all global subjects (all subjects in the system)
     const globalSubjects = await prisma.subject.findMany({
       select: {
         id: true,
@@ -13,9 +13,7 @@ export async function getGlobalSubjects(req: Request, res: Response): Promise<vo
         code: true,
         description: true
       },
-      orderBy: [
-        { name: 'asc' }
-      ]
+      orderBy: [{ name: 'asc' }]
     });
 
     res.status(200).json({
@@ -27,11 +25,9 @@ export async function getGlobalSubjects(req: Request, res: Response): Promise<vo
       message: 'Global subjects retrieved successfully',
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error fetching global subjects:', error);
+    logger.error('Error fetching global subjects', { error });
 
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       res.status(400).json({
         success: false,

@@ -1,19 +1,18 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { updateStudentSchema } from '../validations/validationSchemas';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import axios from 'axios';
 import config from '../config/config';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export const updateStudent = async (req: Request, res: Response) => {
   try {
-    // Get student ID from URL params
     const { id } = req.params;
 
-    // Validate student ID parameter
     if (!id) {
       res.status(400).json({
         success: false,
@@ -23,18 +22,17 @@ export const updateStudent = async (req: Request, res: Response) => {
       return;
     }
 
-    // Validate input
     const validation = validateInput(updateStudentSchema, req.body, res);
     if (!validation.success) return;
-    
-    // Use ID from URL params, not from request body
+
     const {
-      firstName,
-      lastName,
+      firstNameEn,
+      lastNameEn,
+      firstNameAr,
+      lastNameAr,
       admissionNumber,
       bloodGroup,
-      category,
-      religion,
+      nationality,
       admissionDate,
       dateOfBirth,
       gender,
@@ -47,31 +45,17 @@ export const updateStudent = async (req: Request, res: Response) => {
       rollNumber,
     } = validation.data;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow updates in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Student updates are only allowed in school context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check permissions
-    if(!hasPermission(PERMISSIONS.STUDENT.UPDATE, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.UPDATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'User does not have permission to update students' },
@@ -80,7 +64,6 @@ export const updateStudent = async (req: Request, res: Response) => {
       return;
     }
 
-    // Check if student exists and belongs to this school
     const existingStudent = await prisma.student.findUnique({
       where: { id },
       include: {
@@ -104,8 +87,7 @@ export const updateStudent = async (req: Request, res: Response) => {
       return;
     }
 
-    // Verify that the student belongs to the same school as the context
-    if (existingStudent.schoolId !== schoolId) {
+    if (existingStudent.schoolId !== claims.schoolId) {
       res.status(403).json({
         success: false,
         error: { message: 'Access denied. Student does not belong to your school' },
@@ -114,22 +96,20 @@ export const updateStudent = async (req: Request, res: Response) => {
       return;
     }
 
-    // Start a transaction to update student and related data
     const updatedStudent = await prisma.$transaction(async (tx) => {
-      // 1. Update basic student info and JSON fields
       const student = await tx.student.update({
         where: { id },
         data: {
-          firstName: firstName || undefined,
-          lastName: lastName || undefined,
+          firstNameEn: firstNameEn || undefined,
+          lastNameEn: lastNameEn || undefined,
+          firstNameAr: firstNameAr || undefined,
+          lastNameAr: lastNameAr || undefined,
           admissionNumber: admissionNumber || undefined,
           bloodGroup: bloodGroup || undefined,
-          category: category || undefined,
-          religion: religion || undefined,
+          nationality: nationality || undefined,
           admissionDate: admissionDate ? new Date(admissionDate) : undefined,
           dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
           gender: gender || undefined,
-          // Update address and contactInfo as JSON fields
           ...(address && { address }),
           ...(contactInfo && { contactInfo }),
         },
@@ -146,33 +126,29 @@ export const updateStudent = async (req: Request, res: Response) => {
         },
       });
 
-      // 5. Update parent/guardian info if provided
-      // parentInfo in this schema is not an array but an object with father/mother/guardian fields
       if (parentInfo) {
-        // Handle father information if provided
         if (parentInfo.fatherName) {
-          // Check if father relation already exists
           const existingFather = student.guardians.find(
             sg => sg.relation?.toLowerCase() === 'father'
           );
 
           if (existingFather) {
-            // Update existing guardian
             await tx.guardian.update({
               where: { id: existingFather.guardianId },
               data: {
-                firstName: parentInfo.fatherName.split(' ')[0] || undefined,
-                lastName: parentInfo.fatherName.split(' ').slice(1).join(' ') || undefined,
+                firstNameEn: parentInfo.fatherName.split(' ')[0] || undefined,
+                lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.fatherPhone || undefined,
+                schoolId: claims.schoolId,
               },
             });
           } else {
-            // Create new guardian and relationship
             const newGuardian = await tx.guardian.create({
               data: {
-                firstName: parentInfo.fatherName.split(' ')[0],
-                lastName: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
+                firstNameEn: parentInfo.fatherName.split(' ')[0],
+                lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.fatherPhone,
+                schoolId: claims.schoolId,
               },
             });
 
@@ -181,35 +157,34 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: 'Father',
+                schoolId: claims.schoolId,
               },
             });
           }
         }
 
-        // Handle mother information if provided
         if (parentInfo.motherName) {
-          // Check if mother relation already exists
           const existingMother = student.guardians.find(
             sg => sg.relation?.toLowerCase() === 'mother'
           );
 
           if (existingMother) {
-            // Update existing guardian
             await tx.guardian.update({
               where: { id: existingMother.guardianId },
               data: {
-                firstName: parentInfo.motherName.split(' ')[0] || undefined,
-                lastName: parentInfo.motherName.split(' ').slice(1).join(' ') || undefined,
+                firstNameEn: parentInfo.motherName.split(' ')[0] || undefined,
+                lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.motherPhone || undefined,
+                schoolId: claims.schoolId,
               },
             });
           } else {
-            // Create new guardian and relationship
             const newGuardian = await tx.guardian.create({
               data: {
-                firstName: parentInfo.motherName.split(' ')[0],
-                lastName: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
+                firstNameEn: parentInfo.motherName.split(' ')[0],
+                lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.motherPhone,
+                schoolId: claims.schoolId,
               },
             });
 
@@ -218,35 +193,34 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: 'Mother',
+                schoolId: claims.schoolId,
               },
             });
           }
         }
 
-        // Handle guardian information if provided
         if (parentInfo.guardianName && parentInfo.guardianRelation) {
-          // Check if this guardian relation already exists
           const existingGuardian = student.guardians.find(
             sg => sg.relation?.toLowerCase() === parentInfo.guardianRelation?.toLowerCase()
           );
 
           if (existingGuardian) {
-            // Update existing guardian
             await tx.guardian.update({
               where: { id: existingGuardian.guardianId },
               data: {
-                firstName: parentInfo.guardianName.split(' ')[0] || undefined,
-                lastName: parentInfo.guardianName.split(' ').slice(1).join(' ') || undefined,
+                firstNameEn: parentInfo.guardianName.split(' ')[0] || undefined,
+                lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.guardianPhone || undefined,
+                schoolId: claims.schoolId,
               },
             });
           } else {
-            // Create new guardian and relationship
             const newGuardian = await tx.guardian.create({
               data: {
-                firstName: parentInfo.guardianName.split(' ')[0],
-                lastName: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
+                firstNameEn: parentInfo.guardianName.split(' ')[0],
+                lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.guardianPhone,
+                schoolId: claims.schoolId,
               },
             });
 
@@ -255,23 +229,21 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: parentInfo.guardianRelation,
+                schoolId: claims.schoolId,
               },
             });
           }
         }
       }
 
-      // 6. Update enrollment if class or section information is provided
       if (classId && sectionId) {
-        // Check if the student already has the current enrollment
         const currentEnrollment = student.enrollments[0];
-        
+
         if (currentEnrollment) {
-          // If enrollment exists but class/section is different, update it
-          if (currentEnrollment.classId !== classId || 
+          if (currentEnrollment.classId !== classId ||
               currentEnrollment.sectionId !== sectionId ||
               currentEnrollment.rollNumber !== rollNumber) {
-                
+
             await tx.studentEnrollment.update({
               where: { id: currentEnrollment.id },
               data: {
@@ -283,11 +255,10 @@ export const updateStudent = async (req: Request, res: Response) => {
             });
           }
         } else {
-          // Create new enrollment if none exists
           await tx.studentEnrollment.create({
             data: {
               studentId: id,
-              schoolId: schoolId,
+              schoolId: claims.schoolId,
               classId,
               sectionId,
               rollNumber,
@@ -301,7 +272,6 @@ export const updateStudent = async (req: Request, res: Response) => {
       return student;
     });
 
-    // Fetch class and section names for current enrollments
     const enrichedEnrollments = await Promise.all(
       updatedStudent.enrollments.map(async (enrollment) => {
         try {
@@ -311,7 +281,7 @@ export const updateStudent = async (req: Request, res: Response) => {
               timeout: config.services.school.timeout
             }
           );
-          
+
           const sectionResponse = await axios.get(
             `${config.services.school.url}/api/v1/school/internal/section/${enrollment.sectionId}`,
             {
@@ -325,7 +295,7 @@ export const updateStudent = async (req: Request, res: Response) => {
             sectionName: sectionResponse.data.data.name || 'Unknown Section'
           };
         } catch (error) {
-          console.error('Error fetching class/section details:', error);
+          logger.warn('Failed to fetch class/section details', { error });
           return {
             ...enrollment,
             className: 'Unknown Class',
@@ -335,7 +305,6 @@ export const updateStudent = async (req: Request, res: Response) => {
       })
     );
 
-    // Return the updated student with enriched enrollments
     res.status(200).json({
       success: true,
       data: {
@@ -347,7 +316,7 @@ export const updateStudent = async (req: Request, res: Response) => {
       timestamp: new Date().toISOString()
     });
   } catch (error) {
-    console.error('Error updating student:', error);
+    logger.error('Failed to update student', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to update student' },

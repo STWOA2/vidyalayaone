@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ 
+dotenv.config({
   path: path.resolve(__dirname, '../../.env')
 });
 
@@ -20,7 +20,10 @@ interface Config {
     url: string;
   };
   cors: {
-    origin: string;
+    origin: string[];
+  };
+  contextToken: {
+    publicKeyPem: string;
   };
   services: {
     school: ServiceConfig;
@@ -39,7 +42,10 @@ const config: Config = {
     url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/attendance_db',
   },
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:8080',
+    origin: (process.env.CORS_ORIGIN || 'http://localhost:8080').split(','),
+  },
+  contextToken: {
+    publicKeyPem: process.env.CONTEXT_TOKEN_PUBLIC_KEY || '',
   },
   services: {
     school: {

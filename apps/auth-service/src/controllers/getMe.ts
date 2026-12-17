@@ -1,17 +1,14 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getMe(req: Request, res: Response): Promise<void> {
   try {
-    const { context, subdomain } = getSchoolContext(req);
-    const userData = getUser(req);
-    const userId = userData?.id;
-
-    if (!userId) {
+    const claims = req.claims;
+    if (!claims) {
       res.status(401).json({
         success: false,
         error: { message: 'Unauthenticated' },
@@ -20,8 +17,10 @@ export async function getMe(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    if (context == 'platform') {
-      const hasGetMePermission = await hasPermission(PERMISSIONS.PLATFORM.GET_ME, userData);
+    const userId = claims.sub;
+
+    if (!claims.schoolId) {
+      const hasGetMePermission = hasPermission(PERMISSIONS.PLATFORM.GET_ME, { permissions: claims.permissions });
       if (!hasGetMePermission) {
         res.status(403).json({
           success: false,
@@ -34,7 +33,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { 
+      select: {
         id: true,
         phone: true,
         username: true,
@@ -44,21 +43,20 @@ export async function getMe(req: Request, res: Response): Promise<void> {
         createdAt: true,
         updatedAt: true,
         email: true,
-        
       }
     });
+
     res.status(200).json({
       success: true,
       user,
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
+    logger.error('Failed to get user information', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to get user information' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

@@ -38,7 +38,7 @@ export async function createUserForStudent(req: Request, res: Response) {
     }
 
     // Check if username already exists
-    const existingUsername = await prisma.user.findUnique({ where: { username } });
+    const existingUsername = await prisma.user.findFirst({ where: { username, schoolId } });
     if (existingUsername) {
       res.status(400).json({
         success: false,

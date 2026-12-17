@@ -1,51 +1,46 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { createStudentSchema } from '../validations/validationSchemas';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import { authService } from '../services/authService';
 import { sendStudentCredentialsEmail } from '../services/studentCredentialsEmail';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
-// Helper function to generate username (alphanumeric, lowercase only)
-const generateUsername = (firstName: string, lastName: string, admissionNumber: string): string => {
-  const baseUsername = `${firstName}${lastName}${admissionNumber}`
+const generateUsername = (firstNameEn: string, lastNameEn: string, admissionNumber: string): string => {
+  const baseUsername = `${firstNameEn}${lastNameEn}${admissionNumber}`
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric characters
-    .substring(0, 15); // Limit to 15 characters
-  
-  // Add a random suffix to ensure uniqueness
+    .replace(/[^a-z0-9]/g, '')
+    .substring(0, 15);
   const randomSuffix = Math.floor(Math.random() * 999).toString().padStart(3, '0');
   return `${baseUsername}${randomSuffix}`;
 };
 
-// Helper function to generate temporary password
 const generateTemporaryPassword = (): string => {
   const length = 8;
   const charset = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let password = '';
-  
   for (let i = 0; i < length; i++) {
     password += charset.charAt(Math.floor(Math.random() * charset.length));
   }
-  
   return password;
 };
 
 export const createStudent = async (req: Request, res: Response) => {
   try {
-    // Validate input
     const validation = validateInput(createStudentSchema, req.body, res);
     if (!validation.success) return;
-    
+
     const {
-      firstName,
-      lastName,
+      firstNameEn,
+      lastNameEn,
+      firstNameAr,
+      lastNameAr,
       admissionNumber,
       bloodGroup,
-      category,
-      religion,
+      nationality,
       admissionDate,
       dateOfBirth,
       gender,
@@ -59,51 +54,41 @@ export const createStudent = async (req: Request, res: Response) => {
       rollNumber,
     } = validation.data;
 
-    // Generate user credentials
-    const username = generateUsername(firstName, lastName, admissionNumber);
+    const username = generateUsername(firstNameEn, lastNameEn, admissionNumber);
     const password = generateTemporaryPassword();
     const { email, primaryPhone } = contactInfo;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow admin users to create students and only in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Student creation is only allowed in school context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
+    const schoolId = claims.schoolId;
     if (!schoolId) {
       res.status(400).json({
         success: false,
-        error: { message: 'School ID is required from context' },
+        error: { message: 'School context is required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if(!hasPermission(PERMISSIONS.STUDENT.CREATE, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.CREATE)) {
       res.status(403).json({
         success: false,
-        error: { message: 'User does not have permission to create students' },
+        error: { message: 'Insufficient permissions to create students' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Check if admission number already exists for the school
-    const existingAdmissionNumber = await prisma.student.findUnique({
-      where: {
-        admissionNumber_schoolId: {
-          admissionNumber,
-          schoolId
-        }
-      }
+    const existingAdmissionNumber = await prisma.student.findFirst({
+      where: { admissionNumber, schoolId },
     });
 
     if (existingAdmissionNumber) {
@@ -115,49 +100,40 @@ export const createStudent = async (req: Request, res: Response) => {
       return;
     }
 
-    // Process guardian data - convert parentInfo to guardians format if needed
     let processedGuardians: any[] = [];
-    
-    // Process parent information into guardian format
     if (parentInfo) {
-      // Add father as guardian
       if (parentInfo.fatherName) {
         processedGuardians.push({
-          firstName: parentInfo.fatherName.split(' ')[0] || parentInfo.fatherName,
-          lastName: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
+          firstNameEn: parentInfo.fatherName.split(' ')[0] || parentInfo.fatherName,
+          lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.fatherPhone,
           email: null,
           relation: 'FATHER',
-          address: address, // Use student's address as default
+          address,
         });
       }
-      
-      // Add mother as guardian
       if (parentInfo.motherName) {
         processedGuardians.push({
-          firstName: parentInfo.motherName.split(' ')[0] || parentInfo.motherName,
-          lastName: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
+          firstNameEn: parentInfo.motherName.split(' ')[0] || parentInfo.motherName,
+          lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.motherPhone,
           email: null,
           relation: 'MOTHER',
-          address: address, // Use student's address as default
+          address,
         });
       }
-      
-      // Add guardian if different from parents
       if (parentInfo.guardianName) {
         processedGuardians.push({
-          firstName: parentInfo.guardianName.split(' ')[0] || parentInfo.guardianName,
-          lastName: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
+          firstNameEn: parentInfo.guardianName.split(' ')[0] || parentInfo.guardianName,
+          lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.guardianPhone,
           email: null,
           relation: parentInfo.guardianRelation || 'GUARDIAN',
-          address: address, // Use student's address as default
+          address,
         });
       }
     }
 
-    // Ensure we have at least one guardian
     if (processedGuardians.length === 0) {
       res.status(400).json({
         success: false,
@@ -170,18 +146,18 @@ export const createStudent = async (req: Request, res: Response) => {
     let createdUserId: string | null = null;
 
     try {
-      // Step 1: Create user in auth service first
-        // Create user in auth service
-        const userCreationResult = await authService.createUserForStudent({
-          username,
-          email,
-          phone: primaryPhone,
-          password,
-          firstName,
-          lastName,
-          schoolId,
-          roleName: 'STUDENT'
-        });      if (!userCreationResult.success || !userCreationResult.data?.user?.id) {
+      const userCreationResult = await authService.createUserForStudent({
+        username,
+        email,
+        phone: primaryPhone,
+        password,
+        firstNameEn,
+        lastNameEn,
+        schoolId,
+        roleName: 'STUDENT'
+      });
+
+      if (!userCreationResult.success || !userCreationResult.data?.user?.id) {
         res.status(400).json({
           success: false,
           error: { message: userCreationResult.error?.message || 'Failed to create user account' },
@@ -192,45 +168,43 @@ export const createStudent = async (req: Request, res: Response) => {
 
       createdUserId = userCreationResult.data.user.id;
 
-      // Step 2: Create student with guardians, enrollment, and documents in a transaction
       const result = await prisma.$transaction(async (tx) => {
-        // Create student
         const student = await tx.student.create({
           data: {
             userId: createdUserId!,
             admissionNumber,
             schoolId,
-            firstName,
-            lastName,
+            firstNameEn,
+            lastNameEn,
+            firstNameAr,
+            lastNameAr,
             bloodGroup,
-            category,
-            religion,
+            nationality,
             admissionDate: new Date(admissionDate),
             dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
             gender,
             address,
-            contactInfo: contactInfo,
-            profilePhoto: null, // Set to null for now, can be updated later
-            status: 'ACCEPTED', // Set initial status to ACCEPTED
+            contactInfo,
+            profilePhoto: null,
+            status: 'ACCEPTED',
           },
         });
 
-        // Create guardians and link them to the student
         const guardianPromises = processedGuardians.map(async (guardianData) => {
-          // Create guardian
           const guardian = await tx.guardian.create({
             data: {
-              firstName: guardianData.firstName,
-              lastName: guardianData.lastName,
+              schoolId,
+              firstNameEn: guardianData.firstNameEn,
+              lastNameEn: guardianData.lastNameEn,
               phone: guardianData.phone,
               email: guardianData.email,
               address: guardianData.address,
             },
           });
 
-          // Link guardian to student
           await tx.studentGuardian.create({
             data: {
+              schoolId,
               studentId: student.id,
               guardianId: guardian.id,
               relation: guardianData.relation,
@@ -242,7 +216,6 @@ export const createStudent = async (req: Request, res: Response) => {
 
         await Promise.all(guardianPromises);
 
-        // Create enrollment
         const enrollment = await tx.studentEnrollment.create({
           data: {
             studentId: student.id,
@@ -255,82 +228,65 @@ export const createStudent = async (req: Request, res: Response) => {
           },
         });
 
-        // Create documents if provided
         if (documents && documents.length > 0) {
           const documentPromises = documents.map(async (doc) => {
             if (!doc) return null;
-            
             return await tx.document.create({
               data: {
+                schoolId,
                 name: doc.name,
                 description: doc.description,
-                type: doc.type as any, // Will be validated by Prisma enum
+                type: doc.type as any,
                 url: doc.base64Data ? `data:${doc.mimeType};base64,${doc.base64Data}` : '',
                 mimeType: doc.mimeType,
                 fileSize: doc.fileSize ? BigInt(doc.fileSize) : null,
                 studentId: student.id,
-                uploadedBy: user.id,
+                uploadedBy: claims.sub,
                 isVerified: false,
               },
             });
           });
-
           await Promise.all(documentPromises);
         }
 
         return { student, enrollment };
       });
 
-      // Fetch the complete student data with relations
       const createdStudent = await prisma.student.findUnique({
         where: { id: result.student.id },
         include: {
-          guardians: {
-            include: {
-              guardian: true,
-            },
-          },
-          enrollments: {
-            where: { isCurrent: true },
-          },
+          guardians: { include: { guardian: true } },
+          enrollments: { where: { isCurrent: true } },
           documents: true,
         },
       });
 
-        // Send credentials email to student
-        try {
-          if (email) {
-            await sendStudentCredentialsEmail(email, username, password);
-          }
-        } catch (emailError) {
-          console.error('Failed to send student credentials email:', emailError);
-          // Do not fail the request if email sending fails
+      try {
+        if (email) {
+          await sendStudentCredentialsEmail(email, username, password);
         }
+      } catch (emailError) {
+        logger.warn('Failed to send student credentials email', { error: emailError });
+      }
 
       res.status(201).json({
         success: true,
-        data: {
-          student: createdStudent,
-          message: 'Student created successfully',
-        },
+        data: { student: createdStudent },
         timestamp: new Date().toISOString(),
       });
 
     } catch (transactionError) {
-      console.error('❌ Transaction failed, attempting rollback:', transactionError);
-      
-      // Rollback: Delete the created user from auth service if it was created
+      logger.error('Transaction failed, attempting rollback', { error: transactionError });
+
       if (createdUserId) {
         try {
           await authService.deleteUser(createdUserId);
-          console.log('✅ Successfully rolled back user creation');
         } catch (rollbackError) {
-          console.error('❌ Failed to rollback user creation:', rollbackError);
+          logger.error('Failed to rollback user creation', { userId: createdUserId, error: rollbackError });
         }
       }
 
-      // Handle specific Prisma errors
-      if (transactionError instanceof Error && 'code' in transactionError && transactionError.code === 'P2002') {
+      if (transactionError instanceof Error && 'code' in transactionError && (transactionError as any).code === 'P2002') {
         res.status(400).json({
           success: false,
           error: { message: 'Student with this admission number already exists for this school' },
@@ -341,18 +297,17 @@ export const createStudent = async (req: Request, res: Response) => {
 
       res.status(500).json({
         success: false,
-        error: { message: 'Internal server error while creating student. All changes have been rolled back.' },
+        error: { message: 'Internal server error while creating student' },
         timestamp: new Date().toISOString()
       });
     }
 
   } catch (error) {
-    console.error('Error creating student:', error);
-    
+    logger.error('Error creating student', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while creating student' },
       timestamp: new Date().toISOString()
     });
   }
-}
+};

@@ -1,38 +1,25 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getStudentApplications(req: Request, res: Response) {
   try {
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Validate school ID parameter
-    if (!schoolId) {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims || !claims.schoolId) {
+      res.status(401).json({
         success: false,
-        error: { message: 'School ID is required' },
+        error: { message: 'Authentication with school context required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Student applications access is only allowed in school context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
+    const schoolId = claims.schoolId;
 
-    // Check permissions - assuming we need VIEW permission to see applications
-    if (!hasPermission(PERMISSIONS.STUDENT.VIEW, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.VIEW)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view student applications' },
@@ -53,13 +40,13 @@ export async function getStudentApplications(req: Request, res: Response) {
           id: true,
           userId: true,
           admissionNumber: true,
-          firstName: true,
-          lastName: true,
+          firstNameEn: true,
+          lastNameEn: true,
           profilePhoto: true,
           admissionDate: true,
           dateOfBirth: true,
           gender: true,
-          category: true,
+          nationality: true,
           contactInfo: true,
           status: true,
           createdAt: true,
@@ -68,8 +55,8 @@ export async function getStudentApplications(req: Request, res: Response) {
             include: {
               guardian: {
                 select: {
-                  firstName: true,
-                  lastName: true,
+                  firstNameEn: true,
+                  lastNameEn: true,
                   phone: true,
                   email: true
                 }
@@ -88,8 +75,8 @@ export async function getStudentApplications(req: Request, res: Response) {
         },
         orderBy: [
           { createdAt: 'desc' },
-          { firstName: 'asc' },
-          { lastName: 'asc' }
+          { firstNameEn: 'asc' },
+          { lastNameEn: 'asc' }
         ]
       }),
 
@@ -102,12 +89,12 @@ export async function getStudentApplications(req: Request, res: Response) {
         select: {
           id: true,
           userId: true,
-          firstName: true,
-          lastName: true,
+          firstNameEn: true,
+          lastNameEn: true,
           profilePhoto: true,
           dateOfBirth: true,
           gender: true,
-          category: true,
+          nationality: true,
           contactInfo: true,
           status: true,
           createdAt: true,
@@ -116,8 +103,8 @@ export async function getStudentApplications(req: Request, res: Response) {
             include: {
               guardian: {
                 select: {
-                  firstName: true,
-                  lastName: true,
+                  firstNameEn: true,
+                  lastNameEn: true,
                   phone: true,
                   email: true
                 }
@@ -127,8 +114,8 @@ export async function getStudentApplications(req: Request, res: Response) {
         },
         orderBy: [
           { updatedAt: 'desc' },
-          { firstName: 'asc' },
-          { lastName: 'asc' }
+          { firstNameEn: 'asc' },
+          { lastNameEn: 'asc' }
         ]
       }),
 
@@ -141,12 +128,12 @@ export async function getStudentApplications(req: Request, res: Response) {
         select: {
           id: true,
           userId: true,
-          firstName: true,
-          lastName: true,
+          firstNameEn: true,
+          lastNameEn: true,
           profilePhoto: true,
           dateOfBirth: true,
           gender: true,
-          category: true,
+          nationality: true,
           contactInfo: true,
           status: true,
           createdAt: true,
@@ -155,8 +142,8 @@ export async function getStudentApplications(req: Request, res: Response) {
             include: {
               guardian: {
                 select: {
-                  firstName: true,
-                  lastName: true,
+                  firstNameEn: true,
+                  lastNameEn: true,
                   phone: true,
                   email: true
                 }
@@ -166,8 +153,8 @@ export async function getStudentApplications(req: Request, res: Response) {
         },
         orderBy: [
           { createdAt: 'desc' },
-          { firstName: 'asc' },
-          { lastName: 'asc' }
+          { firstNameEn: 'asc' },
+          { lastNameEn: 'asc' }
         ]
       })
     ]);
@@ -178,13 +165,13 @@ export async function getStudentApplications(req: Request, res: Response) {
         id: student.id,
         userId: student.userId,
         admissionNumber: student.admissionNumber,
-        firstName: student.firstName,
-        lastName: student.lastName,
+        firstNameEn: student.firstNameEn,
+        lastNameEn: student.lastNameEn,
         profilePhoto: student.profilePhoto,
         admissionDate: student.admissionDate,
         dateOfBirth: student.dateOfBirth,
         gender: student.gender,
-        category: student.category,
+        nationality: student.nationality,
         contactInfo: student.contactInfo,
         status: student.status,
         createdAt: student.createdAt,
@@ -219,7 +206,7 @@ export async function getStudentApplications(req: Request, res: Response) {
     });
 
   } catch (error) {
-    console.error('Error fetching student applications:', error);
+    logger.error('Error fetching student applications', { error });
     
     res.status(500).json({
       success: false,

@@ -10,25 +10,26 @@ datasource db {
 
 model Student {
   id              String           @id @default(uuid())
-  userId          String?          @default(uuid()) @unique @map("user_id") // Reference to auth service user
-  admissionNumber String?          @map("admission_number") @db.VarChar(50) // Admission or roll number (unique per school)
-  schoolId        String           @map("school_id") // Reference to school-service school
-  firstName       String           @map("first_name") @db.VarChar(100)
-  lastName        String           @map("last_name") @db.VarChar(100)
+  userId          String?          @unique @map("user_id")
+  admissionNumber String?          @map("admission_number") @db.VarChar(50)
+  schoolId        String           @map("school_id")
+  firstNameEn     String           @map("first_name_en") @db.VarChar(100)
+  lastNameEn      String           @map("last_name_en") @db.VarChar(100)
+  firstNameAr     String?          @map("first_name_ar") @db.VarChar(100)
+  lastNameAr      String?          @map("last_name_ar") @db.VarChar(100)
   bloodGroup      String?          @map("blood_group") @db.VarChar(10)
-  category        String?          @db.VarChar(50) // e.g., "General"
-  religion        String?          @db.VarChar(50) // e.g., "Christianity"
-  admissionDate   DateTime?       @map("admission_date")
+  nationality     String?          @db.VarChar(50)
+  admissionDate   DateTime?        @map("admission_date")
   dateOfBirth     DateTime?        @map("date_of_birth")
   gender          Gender?
   address         Json?
   contactInfo     Json?            @map("contact_info")
   profilePhoto    String?          @map("profile_photo") @db.VarChar(500)
   metaData        Json?            @map("meta_data")
-  status          String           @default("PENDING") @db.VarChar(20)
+  status          AdmissionStatus  @default(PENDING)
   enrollments     StudentEnrollment[]
-  guardians       StudentGuardian[]   // Relation via join table
-  documents       Document[]           // Student documents
+  guardians       StudentGuardian[]
+  documents       Document[]
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
 
@@ -40,12 +41,12 @@ model StudentEnrollment {
   id            String    @id @default(uuid())
   student       Student   @relation(fields: [studentId], references: [id])
   studentId     String    @map("student_id")
-  schoolId      String    @map("school_id") // Redundant but useful for quick access
-  classId       String    @map("class_id") // From school-service
-  sectionId     String    @map("section_id") // From school-service
-  academicYear  String    @map("academic_year") @db.VarChar(20) // e.g. "2025-26"
-  rollNumber    String?   @map("roll_number") @db.VarChar(50) // Roll number for this class/section/year
-  isCurrent     Boolean   @default(false) @map("is_current") // True if active this year
+  schoolId      String    @map("school_id")
+  classId       String    @map("class_id")
+  sectionId     String    @map("section_id")
+  academicYear  String    @map("academic_year") @db.VarChar(20)
+  rollNumber    String?   @map("roll_number") @db.VarChar(50)
+  isCurrent     Boolean   @default(false) @map("is_current")
   fromDate      DateTime? @map("from_date")
   toDate        DateTime? @map("to_date")
   metaData      Json?     @map("meta_data")
@@ -57,27 +58,32 @@ model StudentEnrollment {
 }
 
 model Guardian {
-  id            String        @id @default(uuid())
-  firstName     String        @map("first_name") @db.VarChar(100)
-  lastName      String        @map("last_name") @db.VarChar(100)
-  phone         String?       @db.VarChar(20)
-  email         String?       @db.VarChar(255)
-  address       Json?
-  metaData      Json?         @map("meta_data")
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
-  studentGuardians StudentGuardian[] // Opposite relation field
+  id               String        @id @default(uuid())
+  schoolId         String        @map("school_id")
+  firstNameEn      String        @map("first_name_en") @db.VarChar(100)
+  lastNameEn       String        @map("last_name_en") @db.VarChar(100)
+  firstNameAr      String?       @map("first_name_ar") @db.VarChar(100)
+  lastNameAr       String?       @map("last_name_ar") @db.VarChar(100)
+  phone            String?       @db.VarChar(20)
+  email            String?       @db.VarChar(255)
+  emiratesId       String?       @map("emirates_id") @db.VarChar(20)
+  address          Json?
+  metaData         Json?         @map("meta_data")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  studentGuardians StudentGuardian[]
 
   @@map("guardians")
 }
 
 model StudentGuardian {
   id          String    @id @default(uuid())
+  schoolId    String    @map("school_id")
   student     Student   @relation(fields: [studentId], references: [id])
   studentId   String    @map("student_id")
   guardian    Guardian  @relation(fields: [guardianId], references: [id])
   guardianId  String    @map("guardian_id")
-  relation    String?   @db.VarChar(50) // e.g., "Mother", "Father", "Uncle", "Guardian"
+  relation    String?   @db.VarChar(50)
   metaData    Json?     @map("meta_data")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -88,25 +94,26 @@ model StudentGuardian {
 
 model Teacher {
   id              String         @id @default(uuid())
-  userId          String         @unique @map("user_id") // Reference to auth service user
-  schoolId        String         @map("school_id") // Reference to school-service school
-  employeeId      String         @map("employee_id") @db.VarChar(50) // Unique per school
-  firstName       String         @map("first_name") @db.VarChar(100)
-  lastName        String         @map("last_name") @db.VarChar(100)
+  userId          String         @unique @map("user_id")
+  schoolId        String         @map("school_id")
+  employeeId      String         @map("employee_id") @db.VarChar(50)
+  firstNameEn     String         @map("first_name_en") @db.VarChar(100)
+  lastNameEn      String         @map("last_name_en") @db.VarChar(100)
+  firstNameAr     String?        @map("first_name_ar") @db.VarChar(100)
+  lastNameAr      String?        @map("last_name_ar") @db.VarChar(100)
   gender          Gender?
   bloodGroup      String?        @map("blood_group") @db.VarChar(10)
+  nationality     String?        @db.VarChar(50)
   maritalStatus   MaritalStatus? @map("marital_status")
   dateOfBirth     DateTime?      @map("date_of_birth")
-  category        String?        @db.VarChar(50) // e.g., "General"
-  religion        String?        @db.VarChar(50) // e.g., "Christianity"
-  qualifications  String?        @db.VarChar(255) // e.g., "M.Sc. Mathematics, B.Ed. from State University"
-  experienceYears Int?           @map("experience_years") // e.g., 8
+  qualifications  String?        @db.VarChar(255)
+  experienceYears Int?           @map("experience_years")
   joiningDate     DateTime?      @map("joining_date")
-  salary          Decimal?       @db.Decimal(10, 2) // Annual salary
+  salary          Decimal?       @db.Decimal(10, 2)
   address         Json?
-  subjectIds      String[]       @map("subject_ids") // List of subject IDs (external service)
+  subjectIds      String[]       @map("subject_ids")
   metaData        Json?          @map("meta_data")
-  documents       Document[]     // Teacher documents
+  documents       Document[]
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
 
@@ -120,27 +127,35 @@ enum Gender {
   OTHER
 }
 
+enum AdmissionStatus {
+  PENDING
+  REVIEWING
+  ACCEPTING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
 model Document {
   id          String       @id @default(uuid())
-  name        String       @db.VarChar(255) // Document name/title
-  description String?      @db.Text // Optional description
-  type        DocumentType // Type of document (ID card, certificate, etc.)
-  url         String       @db.VarChar(500) // Link to the actual document (e.g., Cloudinary URL)
-  mimeType    String       @map("mime_type") @db.VarChar(100) // e.g., "application/pdf", "image/jpeg"
-  fileSize    BigInt?      @map("file_size") // File size in bytes
-  
-  // Polymorphic relationship - document can belong to either student or teacher
+  schoolId    String       @map("school_id")
+  name        String       @db.VarChar(255)
+  description String?      @db.Text
+  type        DocumentType
+  url         String       @db.VarChar(500)
+  mimeType    String       @map("mime_type") @db.VarChar(100)
+  fileSize    BigInt?      @map("file_size")
+
   studentId   String?      @map("student_id")
   teacherId   String?      @map("teacher_id")
   student     Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   teacher     Teacher?     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  
-  // Additional metadata
-  uploadedBy  String?      @map("uploaded_by") // User ID who uploaded the document
-  isVerified  Boolean      @default(false) @map("is_verified") // Whether document is verified by admin
-  expiryDate  DateTime?    @map("expiry_date") // For documents that expire (e.g., ID cards)
-  metaData    Json?        @map("meta_data") // Additional flexible data
-  
+
+  uploadedBy  String?      @map("uploaded_by")
+  isVerified  Boolean      @default(false) @map("is_verified")
+  expiryDate  DateTime?    @map("expiry_date")
+  metaData    Json?        @map("meta_data")
+
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
 
@@ -148,38 +163,30 @@ model Document {
 }
 
 enum DocumentType {
-  // Identity Documents
-  BIRTH_CERTIFICATE
-  AADHAAR_CARD
-  PAN_CARD
+  // UAE Identity Documents
+  EMIRATES_ID
   PASSPORT
-  VOTER_ID
-  DRIVING_LICENSE
-  
+  VISA
+  BIRTH_CERTIFICATE
+  FAMILY_BOOK
+
   // Educational Documents
   MARK_SHEET
-  DEGREE_CERTIFICATE
-  DIPLOMA_CERTIFICATE
   TRANSFER_CERTIFICATE
-  CHARACTER_CERTIFICATE
-  EXPERIENCE_CERTIFICATE
-  
+  PREVIOUS_SCHOOL_REPORT
+  EQUIVALENCY_CERTIFICATE
+
   // Medical Documents
   MEDICAL_CERTIFICATE
   VACCINATION_RECORD
   HEALTH_CHECKUP_REPORT
-  
+
   // Financial Documents
-  INCOME_CERTIFICATE
   FEE_RECEIPT
-  SALARY_SLIP
-  BANK_STATEMENT
-  
+
   // Other Documents
   PHOTO
   SIGNATURE
-  CASTE_CERTIFICATE
-  DOMICILE_CERTIFICATE
   RESIDENCE_PROOF
   OTHER
 }
@@ -189,4 +196,25 @@ enum MaritalStatus {
   MARRIED
   DIVORCED
   WIDOWED
+}
+
+model OutboxEvent {
+  id          String   @id @default(uuid())
+  aggregateId String   @map("aggregate_id") @db.VarChar(255)
+  eventType   String   @map("event_type") @db.VarChar(100)
+  payload     Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  published   Boolean  @default(false)
+  publishedAt DateTime? @map("published_at")
+
+  @@index([published, createdAt])
+  @@map("outbox_events")
+}
+
+model InboxEvent {
+  id          String   @id @db.VarChar(255)
+  eventType   String   @map("event_type") @db.VarChar(100)
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@map("inbox_events")
 }

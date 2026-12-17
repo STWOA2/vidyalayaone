@@ -2,53 +2,49 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 import { loginSchema } from '../validations/validationSchemas';
 import { DeviceType } from '../generated/client';
 import config from '../config/config';
 import { fetchUserByUsernameAndContext } from '../utils/fetchUserBasedOnContext';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
-import { permission } from 'process';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
-// Helper function to detect device type
 function getDeviceType(userAgent: string): DeviceType {
   const ua = userAgent.toLowerCase();
   if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone')) {
     return DeviceType.mobile;
   } else if (ua.includes('tablet') || ua.includes('ipad')) {
     return DeviceType.tablet;
-  } else {
-    return DeviceType.desktop;
   }
+  return DeviceType.desktop;
 }
 
-// Helper function to get client IP
 function getClientIP(req: Request): string {
   return (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-         req.connection.remoteAddress ||
          req.socket.remoteAddress ||
-         (req.connection as any).socket?.remoteAddress ||
          'unknown';
 }
 
-// Helper function to parse refresh token expiration
 function parseRefreshTokenExpiration(expiresIn: string): number {
   const match = expiresIn.match(/^(\d+)([dhm])$/);
-  if (!match) {
-    return 7; // Default to 7 days
-  }
-  
+  if (!match) return 7;
   const value = parseInt(match[1], 10);
   const unit = match[2];
-  
   switch (unit) {
-    case 'd': return value; // days
-    case 'h': return value / 24; // hours to days
-    case 'm': return value / (24 * 60); // minutes to days
+    case 'd': return value;
+    case 'h': return value / 24;
+    case 'm': return value / (24 * 60);
     default: return 7;
   }
+}
+
+function getSchoolContextFromHeaders(req: Request) {
+  const context = (req.headers['x-context'] as string) || 'platform';
+  const schoolId = req.headers['x-school-id'] as string | undefined;
+  return { context, schoolId: schoolId || null };
 }
 
 export async function login(req: Request, res: Response) {
@@ -57,9 +53,9 @@ export async function login(req: Request, res: Response) {
     if (!validation.success) return;
 
     const { username, password } = validation.data;
-    const { context, schoolId } = getSchoolContext(req);
+    const { context, schoolId } = getSchoolContextFromHeaders(req);
 
-    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId);
+    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId ?? undefined);
     if (!user) return;
 
     const role = await prisma.role.findUnique({ where: { id: user.roleId } });
@@ -71,9 +67,9 @@ export async function login(req: Request, res: Response) {
       });
       return;
     }
-    
-    if (context === 'platform'){
-      const hasLoginPermission = await hasPermission(PERMISSIONS.PLATFORM.LOGIN, {permissions: role.permissions});
+
+    if (context === 'platform') {
+      const hasLoginPermission = hasPermission(PERMISSIONS.PLATFORM.LOGIN, { permissions: role.permissions });
       if (!hasLoginPermission) {
         res.status(403).json({
           success: false,
@@ -84,7 +80,15 @@ export async function login(req: Request, res: Response) {
       }
     }
 
-    
+    if (!user.passwordHash) {
+      res.status(401).json({
+        success: false,
+        error: { message: 'Password login not available for this account' },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       res.status(401).json({
@@ -97,48 +101,47 @@ export async function login(req: Request, res: Response) {
 
     const accessToken = generateAccessToken({
       id: user.id,
-      roleId: user.roleId,
+      roleId: user.roleId!,
       roleName: role.name,
-      permissions: role.permissions || []
+      permissions: role.permissions || [],
+      schoolId: user.schoolId ?? undefined,
     });
-    const refreshToken = generateRefreshToken({
+    const refreshTokenStr = generateRefreshToken({
       id: user.id,
-      roleId: user.roleId,
+      roleId: user.roleId!,
       roleName: role.name,
-      permissions: role.permissions || []
+      permissions: role.permissions || [],
+      schoolId: user.schoolId ?? undefined,
     });
 
-    // Get client information
     const ipAddress = getClientIP(req);
     const userAgent = req.headers['user-agent'] || '';
     const deviceType = getDeviceType(userAgent);
 
-    // Calculate refresh token expiration
     const refreshTokenExpiresAt = new Date();
     const daysToAdd = parseRefreshTokenExpiration(config.jwt.refreshExpiresIn);
     refreshTokenExpiresAt.setDate(refreshTokenExpiresAt.getDate() + daysToAdd);
 
-    // Save refresh token to database
-    const savedRefreshToken = await prisma.refreshToken.create({
+    await prisma.refreshToken.create({
       data: {
         userId: user.id,
-        token: refreshToken,
+        schoolId: user.schoolId ?? null,
+        token: refreshTokenStr,
         expiresAt: refreshTokenExpiresAt,
-        ipAddress: ipAddress.substring(0, 45), // Ensure it fits in VARCHAR(45)
-        userAgent: userAgent.substring(0, 1000), // Reasonable limit for TEXT field
+        ipAddress: ipAddress.substring(0, 45),
+        userAgent: userAgent.substring(0, 1000),
         deviceType,
         isRevoked: false,
         lastUsedAt: new Date()
       }
     });
 
-    // Optional: Clean up old/expired refresh tokens for this user
     await prisma.refreshToken.deleteMany({
       where: {
         userId: user.id,
         OR: [
-          { expiresAt: { lt: new Date() } }, // Expired tokens
-          { isRevoked: true } // Revoked tokens
+          { expiresAt: { lt: new Date() } },
+          { isRevoked: true }
         ]
       }
     });
@@ -147,23 +150,23 @@ export async function login(req: Request, res: Response) {
       success: true,
       data: {
         accessToken,
-        refreshToken,
+        refreshToken: refreshTokenStr,
         user: {
           id: user.id,
           roleId: user.roleId,
           roleName: role.name,
-          username: user.username
+          username: user.username,
+          schoolId: user.schoolId,
         }
       },
       timestamp: new Date().toISOString()
     });
   } catch (error: any) {
-    console.error('Login error:', error);
+    logger.error('Login error', { error: error.message });
     res.status(500).json({
       success: false,
       error: { message: 'Login failed' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

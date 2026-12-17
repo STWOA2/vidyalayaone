@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@vidyalayaone/common-utils';
 import { getClassAttendanceSchema } from '../validations/attendanceSchemas';
+import { logger } from '@vidyalayaone/logger';
 
 const { prisma } = DatabaseService;
 
@@ -16,28 +17,15 @@ export async function getClassAttendance(req: Request, res: Response): Promise<v
 
     const { classId, sectionId } = validation.data.params;
     const { date, startDate, endDate } = validation.data.query;
-    const { context, schoolId } = getSchoolContext(req);
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Build date filter
     let dateFilter: any = {};
     if (date) {
-      // Single date query
       const targetDate = new Date(date);
       dateFilter.attendanceDate = {
         gte: new Date(targetDate.setHours(0, 0, 0, 0)),
         lt: new Date(targetDate.setHours(23, 59, 59, 999))
       };
     } else if (startDate && endDate) {
-      // Date range query
       const startDateObj = new Date(startDate);
       const endDateObj = new Date(endDate);
       dateFilter.attendanceDate = {
@@ -45,13 +33,11 @@ export async function getClassAttendance(req: Request, res: Response): Promise<v
         lte: new Date(endDateObj.setHours(23, 59, 59, 999))
       };
     } else if (startDate) {
-      // From start date onwards
       const startDateObj = new Date(startDate);
       dateFilter.attendanceDate = {
         gte: new Date(startDateObj.setHours(0, 0, 0, 0))
       };
     } else if (endDate) {
-      // Up to end date
       const endDateObj = new Date(endDate);
       dateFilter.attendanceDate = {
         lte: new Date(endDateObj.setHours(23, 59, 59, 999))
@@ -62,11 +48,10 @@ export async function getClassAttendance(req: Request, res: Response): Promise<v
       where: {
         classId: classId,
         sectionId: sectionId,
-        schoolId: schoolId,
         ...dateFilter
       },
       orderBy: [
-        { attendanceDate: 'asc' }, // Changed to ascending for better chronological order
+        { attendanceDate: 'asc' },
         { createdAt: 'desc' }
       ]
     });
@@ -91,7 +76,7 @@ export async function getClassAttendance(req: Request, res: Response): Promise<v
     });
 
   } catch (error) {
-    console.error('Error getting class attendance:', error);
+    logger.error('error getting class attendance', { err: error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching attendance' },
