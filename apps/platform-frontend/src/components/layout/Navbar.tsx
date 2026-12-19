@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
-import { authAPI, canManageGlobalSubjects } from '@/lib/api';
+import { authAPI, canManageGlobalSubjects, canManageAllSchoolFees } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 
 const Navbar = () => {
@@ -12,6 +12,7 @@ const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
   const location = useLocation();
   const showAdminSubjects = isAuthenticated && canManageGlobalSubjects(user);
+  const showAdminFees = isAuthenticated && canManageAllSchoolFees(user);
 
   // Handle scroll effect for navbar background
   useEffect(() => {
@@ -90,6 +91,11 @@ const Navbar = () => {
                     <Link to="/admin/subjects">Subjects</Link>
                   </Button>
                 )}
+                {showAdminFees && (
+                  <Button asChild variant="ghost" size="default" className="rounded-full text-base px-6 py-3">
+                    <Link to="/admin/fees">Fees</Link>
+                  </Button>
+                )}
                 <Button asChild variant="outline" size="default" className="rounded-full border-border/50 hover:border-border text-base px-6 py-3">
                   <Link to="/dashboard">Your School</Link>
                 </Button>
@@ -149,6 +155,13 @@ const Navbar = () => {
                       <Button asChild variant="ghost" className="w-full rounded-xl py-4 text-base">
                         <Link to="/admin/subjects" onClick={() => setIsOpen(false)}>
                           Manage Subjects
+                        </Link>
+                      </Button>
+                    )}
+                    {showAdminFees && (
+                      <Button asChild variant="ghost" className="w-full rounded-xl py-4 text-base">
+                        <Link to="/admin/fees" onClick={() => setIsOpen(false)}>
+                          Manage Fees
                         </Link>
                       </Button>
                     )}

@@ -21,8 +21,12 @@ httpClient.interceptors.request.use(
 httpClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
+    // The signed-in account belongs to another school than this portal: sign out, as for 401
+    const errorCode = (error.response?.data as { error?: { code?: string } } | undefined)?.error?.code;
+    const isSchoolMismatch = error.response?.status === 403 && errorCode === 'SCHOOL_MISMATCH';
+
     // If token is expired (401), handle differently based on the request
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 || isSchoolMismatch) {
       // Check if this is a login request - if so, don't redirect, let the login form handle it
       const isLoginRequest = error.config?.url?.includes('/auth/login');
       

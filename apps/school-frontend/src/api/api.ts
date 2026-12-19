@@ -37,6 +37,7 @@ import {
 
 // Import mock API for fallback
 import * as mockAPI from './mockAPI';
+import { getSelectedAcademicYear } from '@/store/academicYearStore';
 
 // Helper function to check if we should use mock data
 const shouldUseMockData = () => {
@@ -192,7 +193,7 @@ export const api = {
     }
   },
 
-  getClassesAndSections: async (schoolId: string, academicYear: string = '2025-26'): Promise<APIResponse> => {
+  getClassesAndSections: async (schoolId: string, academicYear: string = getSelectedAcademicYear()): Promise<APIResponse> => {
     try {
       const response = await httpClient.get(`/school/classes-sections/${schoolId}?academicYear=${academicYear}`);
       return handleResponse(response);

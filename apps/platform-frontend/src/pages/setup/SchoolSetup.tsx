@@ -14,15 +14,17 @@ import { useSchoolStore } from '@/store/schoolStore';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, GraduationCap, ArrowLeft, Plus, X, MapPin, Phone, User } from 'lucide-react';
 
+const UAE_EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+
 // Address schema for structured address validation
 const addressSchema = z.object({
   address1: z.string().min(1, 'Address line 1 is required').max(255, 'Address line 1 too long'),
   address2: z.string().max(255, 'Address line 2 too long').optional(),
   locality: z.string().min(1, 'Locality is required').max(100, 'Locality too long'),
   city: z.string().min(1, 'City is required').max(100, 'City too long'),
-  state: z.string().min(1, 'State is required').max(100, 'State too long'),
+  state: z.string().min(1, 'Emirate is required').max(100, 'Emirate too long'), // holds the emirate
   country: z.string().min(1, 'Country is required').max(100, 'Country too long'),
-  pinCode: z.string().regex(/^\d{4,10}$/, 'Pin code must be 4-10 digits'),
+  pinCode: z.string().regex(/^\d{0,10}$/, 'P.O. Box must be up to 10 digits').optional(), // holds the P.O. Box (UAE has no postal codes)
   landmark: z.string().max(255, 'Landmark too long').optional(),
 });
 
@@ -109,7 +111,7 @@ const SchoolSetup = () => {
         locality: '',
         city: '',
         state: '',
-        country: 'India',
+        country: 'United Arab Emirates',
         pinCode: '',
         landmark: '',
       },
@@ -452,10 +454,19 @@ const SchoolSetup = () => {
                         name="address.state"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-base font-semibold">State *</FormLabel>
-                            <FormControl>
-                              <Input placeholder="State name" className="h-12 text-base" {...field} />
-                            </FormControl>
+                            <FormLabel className="text-base font-semibold">Emirate *</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="h-12 text-base">
+                                  <SelectValue placeholder="Select emirate" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {UAE_EMIRATES.map((emirate) => (
+                                  <SelectItem key={emirate} value={emirate}>{emirate}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -480,9 +491,9 @@ const SchoolSetup = () => {
                         name="address.pinCode"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-base font-semibold">Pin Code *</FormLabel>
+                            <FormLabel className="text-base font-semibold">P.O. Box</FormLabel>
                             <FormControl>
-                              <Input placeholder="Pin/Zip code" className="h-12 text-base" {...field} />
+                              <Input placeholder="P.O. Box number (optional)" inputMode="numeric" className="h-12 text-base" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

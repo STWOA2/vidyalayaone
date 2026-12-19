@@ -166,7 +166,7 @@ export const FeeStructureTable: React.FC<FeeStructureTableProps> = ({
   };
 
   const formatCurrency = (amount: number) => {
-    return `₹${amount.toLocaleString('en-IN')}`;
+    return `AED ${amount.toLocaleString('en-AE')}`;
   };
 
   const totalPaid = mockFeeTransactions

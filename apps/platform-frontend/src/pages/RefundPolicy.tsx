@@ -35,10 +35,10 @@ const RefundPolicy = () => {
                     Questions? Contact us at:
                   </p>
                   <a 
-                    href="mailto:team@vidyalayaone.com" 
+                    href="mailto:zafriontech@gmail.com" 
                     className="text-primary hover:underline font-medium"
                   >
-                    team@vidyalayaone.com
+                    zafriontech@gmail.com
                   </a>
                 </div>
               </div>

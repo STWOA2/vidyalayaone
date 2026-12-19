@@ -20,11 +20,10 @@ import {
   CalendarDays,
   MessageCircle,
   DollarSign,
-  // RupeeSign,
   Library,
   Clock,
   type LucideIcon,
-  IndianRupee
+  Banknote
 } from 'lucide-react';
 
 import { PERMISSIONS } from '@/utils/permissions';
@@ -166,8 +165,8 @@ export const allNavigationItems: NavigationGroup[] = [
       { 
         path: '/fees', 
         label: 'Fees', 
-        icon: IndianRupee,
-        description: 'Manage student fees and payments',
+        icon: Banknote,
+        description: 'Manage the school\'s fee structures',
         requiredPermissions: [PERMISSIONS.FEE.VIEW]
       },
       // { 

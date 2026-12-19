@@ -36,7 +36,7 @@ Create a new payment order for school registration.
     "order": {
       "id": "order_xyz123",
       "amount": 50000,
-      "currency": "INR",
+      "currency": "AED",
       "receipt": "RCP_1234567890_abc123",
       "status": "created",
       "created_at": 1640995200,
@@ -50,7 +50,7 @@ Create a new payment order for school registration.
       "schoolId": "uuid-string",
       "razorpayOrderId": "order_xyz123",
       "amount": 50000,
-      "currency": "INR",
+      "currency": "AED",
       "status": "CREATED",
       "receipt": "RCP_1234567890_abc123",
       "createdAt": "2024-01-01T00:00:00.000Z"
@@ -86,7 +86,7 @@ Verify payment after successful completion on Razorpay.
       "razorpayOrderId": "order_xyz123",
       "razorpayPaymentId": "pay_abc456",
       "amount": 50000,
-      "currency": "INR",
+      "currency": "AED",
       "status": "PAID",
       "paymentMethod": "card",
       "paidAt": "2024-01-01T00:05:00.000Z"
@@ -119,7 +119,7 @@ Get the current status of a payment order.
       "razorpayOrderId": "order_xyz123",
       "razorpayPaymentId": "pay_abc456",
       "amount": 50000,
-      "currency": "INR",
+      "currency": "AED",
       "status": "PAID",
       "paymentMethod": "card",
       "attempts": 1,
@@ -161,7 +161,7 @@ Get all payments for a specific school.
         "razorpayOrderId": "order_xyz123",
         "razorpayPaymentId": "pay_abc456",
         "amount": 50000,
-        "currency": "INR",
+        "currency": "AED",
         "status": "PAID",
         "paymentMethod": "card",
         "receipt": "RCP_12345678_xyz",
@@ -205,7 +205,7 @@ Create a refund for a payment.
       "id": "rfnd_xyz789",
       "payment_id": "pay_abc456",
       "amount": 25000,
-      "currency": "INR",
+      "currency": "AED",
       "status": "processed",
       "created_at": 1640995800
     },
@@ -288,7 +288,7 @@ Razorpay webhook endpoint for payment events.
         "id": "pay_abc456",
         "order_id": "order_xyz123",
         "amount": 50000,
-        "currency": "INR",
+        "currency": "AED",
         "status": "captured",
         "method": "card"
       }

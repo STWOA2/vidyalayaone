@@ -70,13 +70,13 @@ const Footer = () => {
             <div className="space-y-3">
               <div className="text-muted-foreground text-sm">
                 <p className="font-medium text-foreground">NOVIQ Technologies</p>
-                <p>Hall 1, IIT Kanpur</p>
-                <p>Kalyanpur, Kanpur, Uttar Pradesh</p>
-                <p>India – 208016</p>
+                <p>Office 305, Al Mansoori Building</p>
+                <p>Baniyas East, Abu Dhabi</p>
+                <p>United Arab Emirates – P.O. Box 31245</p>
               </div>
               <div className="text-muted-foreground text-sm">
-                <a href="mailto:team@vidyalayaone.com" className="hover:text-primary transition-colors duration-300">
-                  team@vidyalayaone.com
+                <a href="mailto:zafriontech@gmail.com" className="hover:text-primary transition-colors duration-300">
+                  zafriontech@gmail.com
                 </a>
               </div>
             </div>

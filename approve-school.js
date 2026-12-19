@@ -8,7 +8,7 @@ const config = {
   baseURL: 'https://vidyalayaone.com/api/v1', // API Gateway URL
   host: 'vidyalayaone.com',
   users: {
-    platformAdmin: { username: 'abhijeetst22', password: 'avngr___stark' }
+    platformAdmin: { username: 'zafrion', password: 'FiNpfBVdzHcFun!7' }
   }
 };
 
@@ -70,14 +70,14 @@ async function loginPlatformAdmin() {
   console.log('\n🔑 === STEP 1: LOGIN WITH PLATFORM ADMIN ===');
   
   try {
-    console.log('\n📱 Logging in abhijeetst22...');
+    console.log('\n📱 Logging in zafrion...');
     const adminResponse = await makeRequest(
       'POST',
       '/auth/login',
       config.users.platformAdmin
     );
     tokens.platformAdmin = adminResponse.data.accessToken;
-    console.log('✅ abhijeetst22 logged in successfully');
+    console.log('✅ zafrion logged in successfully');
 
     console.log('\n🎉 Platform admin logged in successfully!');
   } catch (error) {

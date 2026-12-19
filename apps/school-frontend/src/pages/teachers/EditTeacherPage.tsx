@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { UAE_EMIRATES } from '@/utils/uae';
 import { toast } from 'react-hot-toast';
 
 import { getSchoolSubjects, getTeacherById, updateTeacher } from '@/api/api';
@@ -62,7 +63,7 @@ const updateTeacherSchema = z.object({
   street: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
-  postalCode: z.string().optional(),
+  postalCode: z.string().optional().refine((v) => !v || /^\d{1,10}$/.test(v), 'P.O. Box must be up to 10 digits'),
   country: z.string().optional(),
 });
 
@@ -152,8 +153,8 @@ const EditTeacherPage: React.FC = () => {
             salary: teacherData.salary ? Number(teacherData.salary) : undefined,
             street: teacherData.address?.street || '',
             city: teacherData.address?.city || '',
-            state: teacherData.address?.state || '',
-            postalCode: teacherData.address?.postalCode || '',
+            state: teacherData.address?.emirate || teacherData.address?.state || '',
+            postalCode: teacherData.address?.poBox || teacherData.address?.postalCode || '',
             country: teacherData.address?.country || '',
           });
 
@@ -201,8 +202,8 @@ const EditTeacherPage: React.FC = () => {
 
       // Transform form data to match backend API
       const teacherData: UpdateTeacherRequest = {
-        firstName: data.firstName || undefined,
-        lastName: data.lastName || undefined,
+        firstNameEn: data.firstName || undefined,
+        lastNameEn: data.lastName || undefined,
         employeeId: data.employeeId || undefined,
         gender: data.gender,
         bloodGroup: data.bloodGroup || undefined,
@@ -218,8 +219,8 @@ const EditTeacherPage: React.FC = () => {
         address: (data.street || data.city || data.state || data.postalCode || data.country) ? {
           street: data.street || undefined,
           city: data.city || undefined,
-          state: data.state || undefined,
-          postalCode: data.postalCode || undefined,
+          emirate: data.state || undefined,
+          poBox: data.postalCode || undefined,
           country: data.country || undefined,
         } : undefined,
       };
@@ -506,10 +507,19 @@ const EditTeacherPage: React.FC = () => {
                     name="state"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>State (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="State" {...field} />
-                        </FormControl>
+                        <FormLabel>Emirate (Optional)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select emirate" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {UAE_EMIRATES.map((emirate) => (
+                              <SelectItem key={emirate} value={emirate}>{emirate}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -519,9 +529,9 @@ const EditTeacherPage: React.FC = () => {
                     name="postalCode"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Postal Code (Optional)</FormLabel>
+                        <FormLabel>P.O. Box (Optional)</FormLabel>
                         <FormControl>
-                          <Input placeholder="12345" {...field} />
+                          <Input placeholder="P.O. Box number" inputMode="numeric" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -587,7 +597,7 @@ const EditTeacherPage: React.FC = () => {
                   name="salary"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Salary (in ₹ per month)(Optional)</FormLabel>
+                      <FormLabel>Salary (in AED per month)(Optional)</FormLabel>
                       <FormControl>
                         <Input 
                           type="number" 

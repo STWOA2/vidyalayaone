@@ -108,7 +108,9 @@ export const createTeacher = async (req: Request, res: Response) => {
       firstNameEn,
       lastNameEn,
       schoolId,
-      roleName: 'TEACHER'
+      roleName: 'TEACHER',
+      // auth-service requires the caller's context token
+      contextToken: req.headers['x-context-token'] as string | undefined,
     });
 
     if (!authResponse.success || !authResponse.data) {
@@ -148,7 +150,7 @@ export const createTeacher = async (req: Request, res: Response) => {
 
     try {
       if (email) {
-        await sendTeacherCredentialsEmail(email, username, temporaryPassword);
+        await sendTeacherCredentialsEmail(email, username, temporaryPassword, req.headers['x-context-token'] as string | undefined);
       }
     } catch (emailError) {
       logger.warn('Failed to send teacher credentials email', { error: emailError });

@@ -313,7 +313,7 @@ class ReceiptService {
           </div>
           <div class="amount-row total-amount">
             <span>Total Amount Paid:</span>
-            <span>₹${amount}</span>
+            <span>AED ${amount}</span>
           </div>
         </div>
 
@@ -488,7 +488,7 @@ class ReceiptService {
         <div class="amount-section">
           <div class="amount-row">
             <span>Original Amount:</span>
-            <span>₹${originalAmount}</span>
+            <span>AED ${originalAmount}</span>
           </div>
           <div class="amount-row">
             <span>Currency:</span>
@@ -496,7 +496,7 @@ class ReceiptService {
           </div>
           <div class="amount-row refund-amount">
             <span>Refund Amount:</span>
-            <span>₹${refundAmount}</span>
+            <span>AED ${refundAmount}</span>
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import DatabaseService from '../services/database';
 import { validateInput } from '@noviq/common-utils';
 import { createStudentSchema } from '../validations/validationSchemas';
 import { logger } from '@noviq/logger';
+import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
 
 const { prisma } = DatabaseService;
 
@@ -25,6 +26,7 @@ export const createStudentApplication = async (req: Request, res: Response) => {
       lastNameEn,
       firstNameAr,
       lastNameAr,
+      emiratesId,
       bloodGroup,
       nationality,
       dateOfBirth,
@@ -52,6 +54,9 @@ export const createStudentApplication = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.fatherName.split(' ')[0] || parentInfo.fatherName,
           lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.fatherPhone,
+          emiratesId: parentInfo.fatherEmiratesId,
+          details: guardianDetails(parentInfo, 'father'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'father'),
           email: null,
           relation: 'FATHER',
           address,
@@ -62,6 +67,9 @@ export const createStudentApplication = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.motherName.split(' ')[0] || parentInfo.motherName,
           lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.motherPhone,
+          emiratesId: parentInfo.motherEmiratesId,
+          details: guardianDetails(parentInfo, 'mother'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'mother'),
           email: null,
           relation: 'MOTHER',
           address,
@@ -72,6 +80,9 @@ export const createStudentApplication = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.guardianName.split(' ')[0] || parentInfo.guardianName,
           lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.guardianPhone,
+          emiratesId: parentInfo.guardianEmiratesId,
+          details: guardianDetails(parentInfo, 'guardian'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'guardian'),
           email: null,
           relation: parentInfo.guardianRelation || 'GUARDIAN',
           address,
@@ -97,6 +108,7 @@ export const createStudentApplication = async (req: Request, res: Response) => {
             lastNameEn,
             firstNameAr,
             lastNameAr,
+            emiratesId,
             bloodGroup,
             nationality,
             dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
@@ -115,6 +127,8 @@ export const createStudentApplication = async (req: Request, res: Response) => {
               firstNameEn: guardianData.firstNameEn,
               lastNameEn: guardianData.lastNameEn,
               phone: guardianData.phone,
+              emiratesId: guardianData.emiratesId,
+              ...guardianData.details,
               email: guardianData.email,
               address: guardianData.address,
             },
@@ -126,6 +140,7 @@ export const createStudentApplication = async (req: Request, res: Response) => {
               studentId: student.id,
               guardianId: guardian.id,
               relation: guardianData.relation,
+              isVisaSponsor: !!guardianData.isVisaSponsor,
             },
           });
 
@@ -176,7 +191,11 @@ export const createStudentApplication = async (req: Request, res: Response) => {
       });
 
     } catch (transactionError) {
-      logger.error('Transaction failed', { error: transactionError });
+      logger.error('Transaction failed', {
+        error: transactionError instanceof Error
+          ? { message: transactionError.message, code: (transactionError as any).code, meta: (transactionError as any).meta }
+          : transactionError,
+      });
 
       if (transactionError instanceof Error && 'code' in transactionError && (transactionError as any).code === 'P2002') {
         res.status(400).json({

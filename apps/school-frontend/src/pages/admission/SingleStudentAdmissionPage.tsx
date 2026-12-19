@@ -46,12 +46,34 @@ import { createStudent } from '@/api/api';
 import type { CreateStudentRequest } from '@/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useClassesStore } from '@/store/classesStore';
+import {
+  UAE_EMIRATES,
+  isUaeMobile,
+  isEmiratesId,
+  normalizeUaeMobile,
+  normalizeEmiratesId,
+  formatEmiratesIdInput,
+  UAE_MOBILE_MESSAGE,
+  EMIRATES_ID_MESSAGE,
+} from '@/utils/uae';
+import {
+  ParentVisaEmploymentFields,
+  VisaSponsorField,
+  parentVisaEmploymentSchemaFields,
+  parentVisaEmploymentPayload,
+} from '@/components/admission/ParentVisaEmploymentFields';
+import { useAcademicYear } from '@/store/academicYearStore';
+
+const emiratesId = (label: string) =>
+  z.string().min(1, `${label} Emirates ID is required`).refine(isEmiratesId, EMIRATES_ID_MESSAGE);
+const optionalUaeMobile = z.string().optional().refine((v) => !v || isUaeMobile(v), UAE_MOBILE_MESSAGE);
 
 // Form validation schema
 const singleAdmissionSchema = z.object({
   // Basic Info
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
+  emiratesId: emiratesId('Student'),
   admissionNumber: z.string().min(1, 'Admission number is required'),
   admissionDate: z.string().min(1, 'Admission date is required'),
   classId: z.string().min(1, 'Class is required'),
@@ -65,26 +87,40 @@ const singleAdmissionSchema = z.object({
   
   // Contact Info
   email: z.string().email('Valid email is required'),
-  phoneNumber: z.string().min(10, 'Phone number is required'),
+  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isUaeMobile, UAE_MOBILE_MESSAGE),
   
   // Address
   street: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
-  pincode: z.string().optional(),
+  pincode: z.string().regex(/^\d{0,10}$/, 'P.O. Box must be up to 10 digits').optional(), // holds the P.O. Box
   country: z.string().optional(),
   
   // Parent/Guardian Info
   fatherName: z.string().min(1, 'Father name is required'),
-  fatherPhone: z.string().optional(),
+  fatherPhone: optionalUaeMobile,
+  fatherEmiratesId: emiratesId("Father's"),
   motherName: z.string().min(1, 'Mother name is required'),
-  motherPhone: z.string().optional(),
+  motherPhone: optionalUaeMobile,
+  motherEmiratesId: emiratesId("Mother's"),
   guardianName: z.string().optional(),
-  guardianPhone: z.string().optional(),
+  guardianPhone: optionalUaeMobile,
+  guardianEmiratesId: z.string().optional().refine((v) => !v || isEmiratesId(v), EMIRATES_ID_MESSAGE),
   guardianRelation: z.string().optional(),
   
+  // Residence visa and employer details (optional) and the visa sponsor
+  ...parentVisaEmploymentSchemaFields,
+
   // Documents (optional)
   documents: z.array(z.any()).optional(),
+}).superRefine((data, ctx) => {
+  if (data.visaSponsor === 'GUARDIAN' && !data.guardianName?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['visaSponsor'], message: 'Add the guardian before choosing them as visa sponsor' });
+  }
+  // A guardian is optional, but one who is named must have an Emirates ID.
+  if (data.guardianName?.trim() && !data.guardianEmiratesId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['guardianEmiratesId'], message: "Guardian's Emirates ID is required" });
+  }
 });
 
 type SingleAdmissionFormData = z.infer<typeof singleAdmissionSchema>;
@@ -97,6 +133,7 @@ const SingleStudentAdmissionPage: React.FC = () => {
 
   // Auth and classes store
   const { school } = useAuthStore();
+  const academicYear = useAcademicYear();
   const classesFromStore = useClassesStore(state => state.classes);
   const fetchClassesAndSections = useClassesStore(state => state.fetchClassesAndSections);
   const classesStoreLoading = useClassesStore(state => state.isLoading);
@@ -104,8 +141,8 @@ const SingleStudentAdmissionPage: React.FC = () => {
   // Fetch classes and sections for the current school
   React.useEffect(() => {
     if (!school?.id) return;
-    fetchClassesAndSections(school.id, '2025-26').catch(console.error);
-  }, [school?.id, fetchClassesAndSections]);
+    fetchClassesAndSections(school.id, academicYear).catch(console.error);
+  }, [school?.id, academicYear, fetchClassesAndSections]);
 
   // Show loading or error state if school is not available
   if (!school?.id) {
@@ -132,7 +169,7 @@ const SingleStudentAdmissionPage: React.FC = () => {
     resolver: zodResolver(singleAdmissionSchema as any),
     defaultValues: {
       gender: 'MALE',
-      country: 'India',
+      country: 'United Arab Emirates',
       admissionDate: new Date().toISOString().split('T')[0], // Keep as YYYY-MM-DD for form input
     },
   });
@@ -166,8 +203,9 @@ const SingleStudentAdmissionPage: React.FC = () => {
       // Transform form data to match backend API structure
       const createStudentData: CreateStudentRequest = {
         // Basic student info
-        firstName: data.firstName,
-        lastName: data.lastName,
+        firstNameEn: data.firstName,
+        lastNameEn: data.lastName,
+        emiratesId: normalizeEmiratesId(data.emiratesId)!,
         admissionNumber: data.admissionNumber,
         bloodGroup: data.bloodGroup,
         category: data.category,
@@ -180,32 +218,36 @@ const SingleStudentAdmissionPage: React.FC = () => {
         address: {
           street: data.street,
           city: data.city,
-          state: data.state,
-          pincode: data.pincode,
+          emirate: data.state || undefined,
+          poBox: data.pincode || undefined,
           country: data.country,
         },
         
         // Contact info
         contactInfo: {
-          primaryPhone: data.phoneNumber,
+          primaryPhone: normalizeUaeMobile(data.phoneNumber)!,
           email: data.email,
         },
         
         // Parent/Guardian info
         parentInfo: {
           fatherName: data.fatherName,
-          fatherPhone: data.fatherPhone,
+          fatherPhone: data.fatherPhone ? normalizeUaeMobile(data.fatherPhone)! : undefined,
+          fatherEmiratesId: data.fatherEmiratesId ? normalizeEmiratesId(data.fatherEmiratesId)! : undefined,
           motherName: data.motherName,
-          motherPhone: data.motherPhone,
-          guardianName: data.guardianName,
-          guardianPhone: data.guardianPhone,
+          motherPhone: data.motherPhone ? normalizeUaeMobile(data.motherPhone)! : undefined,
+          motherEmiratesId: data.motherEmiratesId ? normalizeEmiratesId(data.motherEmiratesId)! : undefined,
+          guardianName: data.guardianName || undefined,
+          guardianPhone: data.guardianPhone ? normalizeUaeMobile(data.guardianPhone)! : undefined,
+          guardianEmiratesId: data.guardianEmiratesId ? normalizeEmiratesId(data.guardianEmiratesId)! : undefined,
           guardianRelation: data.guardianRelation,
+          ...parentVisaEmploymentPayload(data as Record<string, string | undefined>),
         },
         
         // Enrollment info
         classId: data.classId,
         sectionId: data.sectionId,
-        academicYear: '2025-26', // Use constant value
+        academicYear,
         rollNumber: data.rollNumber,
         
         // Documents (if any)
@@ -325,6 +367,25 @@ const SingleStudentAdmissionPage: React.FC = () => {
 
                   <FormField
                     control={form.control}
+                    name="emiratesId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Student Emirates ID *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="784-YYYY-NNNNNNN-C"
+                            inputMode="numeric"
+                            {...field}
+                            onChange={(e) => field.onChange(formatEmiratesIdInput(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="admissionNumber"
                     render={({ field }) => (
                       <FormItem>
@@ -429,10 +490,9 @@ const SingleStudentAdmissionPage: React.FC = () => {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="General">General</SelectItem>
-                            <SelectItem value="SC">SC</SelectItem>
-                            <SelectItem value="ST">ST</SelectItem>
-                            <SelectItem value="OBC">OBC</SelectItem>
+                            <SelectItem value="UAE_NATIONAL">UAE National</SelectItem>
+                            <SelectItem value="GCC_NATIONAL">GCC National</SelectItem>
+                            <SelectItem value="EXPATRIATE">Expatriate</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -604,12 +664,12 @@ const SingleStudentAdmissionPage: React.FC = () => {
                     name="phoneNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Phone Number *</FormLabel>
+                        <FormLabel>Mobile Number *</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter phone number" {...field} />
+                          <Input placeholder="050 123 4567" inputMode="tel" {...field} />
                         </FormControl>
                         <FormDescription>
-                          Main contact number (will be used for user account)
+                          UAE mobile number, e.g. 050 123 4567 (used for the student's account)
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -666,10 +726,19 @@ const SingleStudentAdmissionPage: React.FC = () => {
                     name="state"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>State</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter state" {...field} />
-                        </FormControl>
+                        <FormLabel>Emirate</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select emirate" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {UAE_EMIRATES.map((emirate) => (
+                              <SelectItem key={emirate} value={emirate}>{emirate}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -680,9 +749,9 @@ const SingleStudentAdmissionPage: React.FC = () => {
                     name="pincode"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>PIN Code</FormLabel>
+                        <FormLabel>P.O. Box</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter PIN code" {...field} />
+                          <Input placeholder="P.O. Box number (optional)" inputMode="numeric" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -734,15 +803,36 @@ const SingleStudentAdmissionPage: React.FC = () => {
                       name="fatherPhone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Father's Phone</FormLabel>
+                          <FormLabel>Father's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="Enter father's phone number" {...field} />
+                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="fatherEmiratesId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Father's Emirates ID *</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="784-YYYY-NNNNNNN-C"
+                              inputMode="numeric"
+                              {...field}
+                              onChange={(e) => field.onChange(formatEmiratesIdInput(e.target.value))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
+
+                  <ParentVisaEmploymentFields control={form.control} who="father" />
                 </CardContent>
               </Card>
 
@@ -772,15 +862,36 @@ const SingleStudentAdmissionPage: React.FC = () => {
                       name="motherPhone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Mother's Phone</FormLabel>
+                          <FormLabel>Mother's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="Enter mother's phone number" {...field} />
+                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="motherEmiratesId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mother's Emirates ID *</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="784-YYYY-NNNNNNN-C"
+                              inputMode="numeric"
+                              {...field}
+                              onChange={(e) => field.onChange(formatEmiratesIdInput(e.target.value))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
+
+                  <ParentVisaEmploymentFields control={form.control} who="mother" />
                 </CardContent>
               </Card>
 
@@ -810,10 +921,30 @@ const SingleStudentAdmissionPage: React.FC = () => {
                       name="guardianPhone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Guardian's Phone</FormLabel>
+                          <FormLabel>Guardian's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="Enter guardian's phone number" {...field} />
+                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="guardianEmiratesId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Guardian's Emirates ID</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="784-YYYY-NNNNNNN-C"
+                              inputMode="numeric"
+                              {...field}
+                              onChange={(e) => field.onChange(formatEmiratesIdInput(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormDescription>Required when a guardian is named</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -843,6 +974,20 @@ const SingleStudentAdmissionPage: React.FC = () => {
                         </FormItem>
                       )}
                     />
+                  </div>
+
+                  <ParentVisaEmploymentFields control={form.control} who="guardian" />
+                </CardContent>
+              </Card>
+
+              {/* Visa sponsor */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Visa Sponsor</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <VisaSponsorField control={form.control} />
                   </div>
                 </CardContent>
               </Card>

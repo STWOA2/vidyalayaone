@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const createPaymentOrderSchema = z.object({
   body: z.object({
     schoolId: z.string().uuid('Invalid school ID format'),
-    amount: z.number().positive('Amount must be positive').min(1, 'Minimum amount is ₹1'),
+    amount: z.number().positive('Amount must be positive').min(1, 'Minimum amount is AED 1'),
     notes: z.record(z.string(), z.any()).optional(),
   }),
 });

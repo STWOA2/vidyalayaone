@@ -4,6 +4,7 @@ import axios from 'axios';
 import config from '../config/config';
 import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { logger } from '@noviq/logger';
+import { getCurrentAcademicYear } from '../utils/academicYear';
 
 const { prisma } = DatabaseService;
 
@@ -26,7 +27,7 @@ interface ClassSectionMap {
 export async function getAllStudents(req: Request, res: Response) {
   try {
     const {
-      academicYear = '2025-26',
+      academicYear = getCurrentAcademicYear(),
       category = 'all',
       classId = 'all',
       sectionId = 'all'

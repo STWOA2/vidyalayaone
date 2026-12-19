@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { UAE_EMIRATES, isUaeMobile, normalizeUaeMobile, UAE_MOBILE_MESSAGE } from '@/utils/uae';
 import { toast } from 'react-hot-toast';
 
 import { getSchoolSubjects, createTeacher } from '@/api/api';
@@ -54,7 +55,7 @@ const createTeacherSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   employeeId: z.string().min(3, 'Employee ID must be at least 3 characters'),
-  phoneNumber: z.string().regex(/^\d{10,15}$/, 'Phone number must be between 10 and 15 digits'),
+  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isUaeMobile, UAE_MOBILE_MESSAGE),
   email: z.string().email('Please enter a valid email address'),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
   bloodGroup: z.string().optional(),
@@ -72,7 +73,7 @@ const createTeacherSchema = z.object({
   street: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
-  postalCode: z.string().optional(),
+  postalCode: z.string().optional().refine((v) => !v || /^\d{1,10}$/.test(v), 'P.O. Box must be up to 10 digits'),
   country: z.string().optional(),
 });
 
@@ -148,10 +149,10 @@ const CreateTeacherPage: React.FC = () => {
 
       // Transform form data to match backend API
       const teacherData: CreateTeacherRequest = {
-        firstName: data.firstName,
-        lastName: data.lastName,
+        firstNameEn: data.firstName,
+        lastNameEn: data.lastName,
         employeeId: data.employeeId,
-        phoneNumber: data.phoneNumber,
+        phoneNumber: normalizeUaeMobile(data.phoneNumber)!,
         email: data.email,
         gender: data.gender,
         bloodGroup: data.bloodGroup || undefined,
@@ -167,8 +168,8 @@ const CreateTeacherPage: React.FC = () => {
         address: (data.street || data.city || data.state || data.postalCode || data.country) ? {
           street: data.street || undefined,
           city: data.city || undefined,
-          state: data.state || undefined,
-          postalCode: data.postalCode || undefined,
+          emirate: data.state || undefined,
+          poBox: data.postalCode || undefined,
           country: data.country || undefined,
         } : undefined,
       };
@@ -400,16 +401,16 @@ const CreateTeacherPage: React.FC = () => {
                     name="phoneNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
+                        <FormLabel>Mobile Number</FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder="Enter phone number (10-15 digits)" 
+                            placeholder="050 123 4567" 
                             {...field} 
                             type="tel"
                           />
                         </FormControl>
                         <FormDescription>
-                          Enter a valid phone number with 10-15 digits
+                          UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -480,10 +481,19 @@ const CreateTeacherPage: React.FC = () => {
                     name="state"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>State (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="State" {...field} />
-                        </FormControl>
+                        <FormLabel>Emirate (Optional)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select emirate" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {UAE_EMIRATES.map((emirate) => (
+                              <SelectItem key={emirate} value={emirate}>{emirate}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -493,9 +503,9 @@ const CreateTeacherPage: React.FC = () => {
                     name="postalCode"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Postal Code (Optional)</FormLabel>
+                        <FormLabel>P.O. Box (Optional)</FormLabel>
                         <FormControl>
-                          <Input placeholder="12345" {...field} />
+                          <Input placeholder="P.O. Box number" inputMode="numeric" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -561,7 +571,7 @@ const CreateTeacherPage: React.FC = () => {
                   name="salary"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Salary (in ₹ per month)(Optional)</FormLabel>
+                      <FormLabel>Salary (in AED per month)(Optional)</FormLabel>
                       <FormControl>
                         <Input 
                           type="number" 

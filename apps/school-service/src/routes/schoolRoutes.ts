@@ -16,6 +16,13 @@ import { deleteGlobalSubject } from '../controllers/deleteGlobalSubject';
 import { getSectionDetails } from '../controllers/getSectionDetails';
 import { getSectionStudents } from '../controllers/getSectionStudents';
 import { assignClassTeacher } from '../controllers/assignClassTeacher';
+import {
+  listFeeStructures,
+  createFeeStructure,
+  updateFeeStructure,
+  deleteFeeStructure,
+  listSchoolsForFees,
+} from '../controllers/feeStructures';
 
 const router: Router = Router();
 
@@ -39,6 +46,13 @@ router.post('/subjects/global', createGlobalSubjects);
 router.put('/subjects/global/:subjectId', updateGlobalSubject);
 router.delete('/subjects/global/:subjectId', deleteGlobalSubject);
 router.post('/subjects', createClassSubjects);
+
+// Fee structures
+router.get('/fee-structures/schools', listSchoolsForFees);
+router.get('/fee-structures', listFeeStructures);
+router.post('/fee-structures', createFeeStructure);
+router.put('/fee-structures/:feeStructureId', updateFeeStructure);
+router.delete('/fee-structures/:feeStructureId', deleteFeeStructure);
 
 // Section detail routes
 router.get('/:schoolId/classes/:classId/sections/:sectionId/details', getSectionDetails);

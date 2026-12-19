@@ -9,84 +9,91 @@ datasource db {
 }
 
 model Student {
-  id              String           @id @default(uuid())
-  userId          String?          @unique @map("user_id")
-  admissionNumber String?          @map("admission_number") @db.VarChar(50)
-  schoolId        String           @map("school_id")
-  firstNameEn     String           @map("first_name_en") @db.VarChar(100)
-  lastNameEn      String           @map("last_name_en") @db.VarChar(100)
-  firstNameAr     String?          @map("first_name_ar") @db.VarChar(100)
-  lastNameAr      String?          @map("last_name_ar") @db.VarChar(100)
-  bloodGroup      String?          @map("blood_group") @db.VarChar(10)
-  nationality     String?          @db.VarChar(50)
-  admissionDate   DateTime?        @map("admission_date")
-  dateOfBirth     DateTime?        @map("date_of_birth")
+  id              String              @id @default(uuid())
+  userId          String?             @unique @map("user_id")
+  admissionNumber String?             @map("admission_number") @db.VarChar(50)
+  schoolId        String              @map("school_id")
+  firstNameEn     String              @map("first_name_en") @db.VarChar(100)
+  lastNameEn      String              @map("last_name_en") @db.VarChar(100)
+  firstNameAr     String?             @map("first_name_ar") @db.VarChar(100)
+  lastNameAr      String?             @map("last_name_ar") @db.VarChar(100)
+  emiratesId      String?             @map("emirates_id") @db.VarChar(20)
+  bloodGroup      String?             @map("blood_group") @db.VarChar(10)
+  nationality     String?             @db.VarChar(50)
+  admissionDate   DateTime?           @map("admission_date")
+  dateOfBirth     DateTime?           @map("date_of_birth")
   gender          Gender?
   address         Json?
-  contactInfo     Json?            @map("contact_info")
-  profilePhoto    String?          @map("profile_photo") @db.VarChar(500)
-  metaData        Json?            @map("meta_data")
-  status          AdmissionStatus  @default(PENDING)
+  contactInfo     Json?               @map("contact_info")
+  profilePhoto    String?             @map("profile_photo") @db.VarChar(500)
+  metaData        Json?               @map("meta_data")
+  status          AdmissionStatus     @default(PENDING)
   enrollments     StudentEnrollment[]
   guardians       StudentGuardian[]
   documents       Document[]
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
 
   @@unique([admissionNumber, schoolId])
   @@map("students")
 }
 
 model StudentEnrollment {
-  id            String    @id @default(uuid())
-  student       Student   @relation(fields: [studentId], references: [id])
-  studentId     String    @map("student_id")
-  schoolId      String    @map("school_id")
-  classId       String    @map("class_id")
-  sectionId     String    @map("section_id")
-  academicYear  String    @map("academic_year") @db.VarChar(20)
-  rollNumber    String?   @map("roll_number") @db.VarChar(50)
-  isCurrent     Boolean   @default(false) @map("is_current")
-  fromDate      DateTime? @map("from_date")
-  toDate        DateTime? @map("to_date")
-  metaData      Json?     @map("meta_data")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  student      Student   @relation(fields: [studentId], references: [id])
+  studentId    String    @map("student_id")
+  schoolId     String    @map("school_id")
+  classId      String    @map("class_id")
+  sectionId    String    @map("section_id")
+  academicYear String    @map("academic_year") @db.VarChar(20)
+  rollNumber   String?   @map("roll_number") @db.VarChar(50)
+  isCurrent    Boolean   @default(false) @map("is_current")
+  fromDate     DateTime? @map("from_date")
+  toDate       DateTime? @map("to_date")
+  metaData     Json?     @map("meta_data")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   @@unique([studentId, classId, sectionId, academicYear])
   @@map("student_enrollments")
 }
 
 model Guardian {
-  id               String        @id @default(uuid())
-  schoolId         String        @map("school_id")
-  firstNameEn      String        @map("first_name_en") @db.VarChar(100)
-  lastNameEn       String        @map("last_name_en") @db.VarChar(100)
-  firstNameAr      String?       @map("first_name_ar") @db.VarChar(100)
-  lastNameAr       String?       @map("last_name_ar") @db.VarChar(100)
-  phone            String?       @db.VarChar(20)
-  email            String?       @db.VarChar(255)
-  emiratesId       String?       @map("emirates_id") @db.VarChar(20)
-  address          Json?
-  metaData         Json?         @map("meta_data")
-  createdAt        DateTime      @default(now()) @map("created_at")
-  updatedAt        DateTime      @updatedAt @map("updated_at")
-  studentGuardians StudentGuardian[]
+  id                  String            @id @default(uuid())
+  schoolId            String            @map("school_id")
+  firstNameEn         String            @map("first_name_en") @db.VarChar(100)
+  lastNameEn          String            @map("last_name_en") @db.VarChar(100)
+  firstNameAr         String?           @map("first_name_ar") @db.VarChar(100)
+  lastNameAr          String?           @map("last_name_ar") @db.VarChar(100)
+  phone               String?           @db.VarChar(20)
+  email               String?           @db.VarChar(255)
+  emiratesId          String?           @map("emirates_id") @db.VarChar(20)
+  residenceVisaNumber String?           @map("residence_visa_number") @db.VarChar(20)
+  residenceVisaExpiry DateTime?         @map("residence_visa_expiry") @db.Date
+  employerName        String?           @map("employer_name") @db.VarChar(255)
+  jobTitle            String?           @map("job_title") @db.VarChar(100)
+  workPhone           String?           @map("work_phone") @db.VarChar(20)
+  address             Json?
+  metaData            Json?             @map("meta_data")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+  studentGuardians    StudentGuardian[]
 
   @@map("guardians")
 }
 
 model StudentGuardian {
-  id          String    @id @default(uuid())
-  schoolId    String    @map("school_id")
-  student     Student   @relation(fields: [studentId], references: [id])
-  studentId   String    @map("student_id")
-  guardian    Guardian  @relation(fields: [guardianId], references: [id])
-  guardianId  String    @map("guardian_id")
-  relation    String?   @db.VarChar(50)
-  metaData    Json?     @map("meta_data")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id            String   @id @default(uuid())
+  schoolId      String   @map("school_id")
+  student       Student  @relation(fields: [studentId], references: [id])
+  studentId     String   @map("student_id")
+  guardian      Guardian @relation(fields: [guardianId], references: [id])
+  guardianId    String   @map("guardian_id")
+  relation      String?  @db.VarChar(50)
+  isVisaSponsor Boolean  @default(false) @map("is_visa_sponsor")
+  metaData      Json?    @map("meta_data")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@unique([studentId, guardianId])
   @@map("student_guardians")
@@ -146,18 +153,18 @@ model Document {
   mimeType    String       @map("mime_type") @db.VarChar(100)
   fileSize    BigInt?      @map("file_size")
 
-  studentId   String?      @map("student_id")
-  teacherId   String?      @map("teacher_id")
-  student     Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  teacher     Teacher?     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  studentId String?  @map("student_id")
+  teacherId String?  @map("teacher_id")
+  student   Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher   Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
-  uploadedBy  String?      @map("uploaded_by")
-  isVerified  Boolean      @default(false) @map("is_verified")
-  expiryDate  DateTime?    @map("expiry_date")
-  metaData    Json?        @map("meta_data")
+  uploadedBy String?   @map("uploaded_by")
+  isVerified Boolean   @default(false) @map("is_verified")
+  expiryDate DateTime? @map("expiry_date")
+  metaData   Json?     @map("meta_data")
 
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("documents")
 }
@@ -199,12 +206,12 @@ enum MaritalStatus {
 }
 
 model OutboxEvent {
-  id          String   @id @default(uuid())
-  aggregateId String   @map("aggregate_id") @db.VarChar(255)
-  eventType   String   @map("event_type") @db.VarChar(100)
+  id          String    @id @default(uuid())
+  aggregateId String    @map("aggregate_id") @db.VarChar(255)
+  eventType   String    @map("event_type") @db.VarChar(100)
   payload     Json
-  createdAt   DateTime @default(now()) @map("created_at")
-  published   Boolean  @default(false)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  published   Boolean   @default(false)
   publishedAt DateTime? @map("published_at")
 
   @@index([published, createdAt])

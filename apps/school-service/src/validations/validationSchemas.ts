@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getSelectableAcademicYears } from '../utils/academicYear';
 
 // Address schema for structured address validation
 const addressSchema = z.object({
@@ -6,9 +7,9 @@ const addressSchema = z.object({
   address2: z.string().max(255, 'Address line 2 too long').optional(),
   locality: z.string().min(1, 'Locality is required').max(100, 'Locality too long'),
   city: z.string().min(1, 'City is required').max(100, 'City too long'),
-  state: z.string().min(1, 'State is required').max(100, 'State too long'),
+  state: z.string().min(1, 'Emirate is required').max(100, 'Emirate too long'), // holds the emirate
   country: z.string().min(1, 'Country is required').max(100, 'Country too long'),
-  pinCode: z.string().regex(/^\d{4,10}$/, 'Pin code must be 4-10 digits'),
+  pinCode: z.string().regex(/^\d{0,10}$/, 'P.O. Box must be up to 10 digits').optional(), // holds the P.O. Box (UAE has no postal codes)
   landmark: z.string().max(255, 'Landmark too long').optional(),
 });
 
@@ -168,17 +169,25 @@ export const updateSchoolSchema = z.object({
   'At least one field must be provided for update'
 );
 
+// Classes, sections and class subjects can only be set up for the current or the next academic year.
+const selectableAcademicYearSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2026-27)')
+  .refine((y) => getSelectableAcademicYears().includes(y), {
+    error: () => `Academic year must be the current or next one: ${getSelectableAcademicYears().join(' or ')}`,
+  });
+
 // Classes schema
 export const createClassesSchema = z.object({
   schoolId: z.string().uuid('Invalid school ID format'),
   classes: z.array(z.string().min(1, 'Class name cannot be empty').max(50, 'Class name too long')).min(1, 'At least one class is required'),
-  academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2024-25)')
+  academicYear: selectableAcademicYearSchema
 });
 
 // Sections schema
 export const createSectionsSchema = z.object({
   schoolId: z.string().uuid('Invalid school ID format'),
-  academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2024-25)'),
+  academicYear: selectableAcademicYearSchema,
   sections: z.array(z.object({
     className: z.string().min(1, 'Class name cannot be empty'),
     sectionNames: z.array(z.string().min(1, 'Section name cannot be empty').max(20, 'Section name too long')).min(1, 'At least one section is required')
@@ -206,7 +215,7 @@ export const updateGlobalSubjectSchema = z.object({
 // Class subjects schema
 export const createClassSubjectsSchema = z.object({
   schoolId: z.string().uuid('Invalid school ID format'),
-  academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2024-25)'),
+  academicYear: selectableAcademicYearSchema,
   classSubjects: z.array(z.object({
     className: z.string().min(1, 'Class name cannot be empty'),
     subjectNames: z.array(z.string().min(1, 'Subject name cannot be empty')).min(1, 'At least one subject name is required')
@@ -227,3 +236,38 @@ export type CreateSectionsInput = z.infer<typeof createSectionsSchema>;
 export type CreateGlobalSubjectsInput = z.infer<typeof createGlobalSubjectsSchema>;
 export type CreateClassSubjectsInput = z.infer<typeof createClassSubjectsSchema>;
 export type AssignClassTeacherInput = z.infer<typeof assignClassTeacherSchema>;
+
+// Fee structures (amounts in AED). Saving replaces the structure's items with the ones sent.
+export const FEE_CATEGORIES = ['TUITION', 'REGISTRATION', 'TRANSPORT', 'BOOKS', 'UNIFORM', 'ACTIVITIES', 'EXAM', 'OTHER'] as const;
+export const FEE_SCHEDULES = ['ANNUAL', 'TERM', 'MONTHLY'] as const;
+
+const feeStructureItemSchema = z.object({
+  category: z.enum(FEE_CATEGORIES),
+  name: z.string().trim().min(1, 'Fee name is required').max(150, 'Fee name too long'),
+  amount: z.coerce
+    .number({ error: 'Amount must be a number' })
+    .positive('Amount must be more than 0')
+    .max(10_000_000, 'Amount is too large')
+    .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, 'Amount can have at most 2 decimals'),
+  isOptional: z.boolean().default(false),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Due date must be YYYY-MM-DD').nullish(),
+  description: z.string().trim().max(500, 'Description too long').nullish(),
+});
+
+const feeStructureFields = {
+  schoolId: z.string().uuid('Invalid school ID format').optional(), // platform admin only; school users use their own school
+  name: z.string().trim().min(1, 'Structure name is required').max(150, 'Structure name too long'),
+  classIds: z.array(z.string().uuid('Invalid class ID')).min(1, 'Choose at least one class'),
+  paymentSchedule: z.enum(FEE_SCHEDULES).default('TERM'),
+  notes: z.string().trim().max(2000, 'Notes too long').nullish(),
+  isActive: z.boolean().optional(),
+  items: z.array(feeStructureItemSchema).min(1, 'Add at least one fee').max(50, 'At most 50 fees per structure'),
+};
+
+export const createFeeStructureSchema = z.object({ ...feeStructureFields, academicYear: selectableAcademicYearSchema });
+
+// On update the year may stay as it was even once it is no longer selectable; a changed year is checked in the controller.
+export const updateFeeStructureSchema = z.object({
+  ...feeStructureFields,
+  academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2026-27)'),
+});

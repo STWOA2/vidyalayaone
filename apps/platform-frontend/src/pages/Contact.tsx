@@ -75,7 +75,7 @@ const Contact = () => {
     {
       icon: MapPin,
       title: "Address",
-      details: "Hall 1 IIT Kanpur, Kalyanpur, Kanpur Nagar, Uttar Pradesh-208016, India"
+      details: "Office 305, Al Mansoori Building, Baniyas East, Abu Dhabi, United Arab Emirates – P.O. Box 31245"
     },
     {
       icon: Phone,
@@ -85,7 +85,7 @@ const Contact = () => {
     {
       icon: Mail,
       title: "Email",
-      details: "team@vidyalayaone.com"
+      details: "zafriontech@gmail.com"
     },
     {
       icon: Clock,

@@ -14,8 +14,8 @@ model SchoolPayment {
   razorpayOrderId       String        @unique @map("razorpay_order_id")
   razorpayPaymentId     String?       @map("razorpay_payment_id")
   razorpaySignature     String?       @map("razorpay_signature")
-  amount                Int           // Amount in paise (e.g., 50000 for ₹500)
-  currency              String        @default("INR") @db.VarChar(3)
+  amount                Int           // Amount in fils (e.g., 50000 for AED 500)
+  currency              String        @default("AED") @db.VarChar(3)
   status                PaymentStatus @default(CREATED)
   failureReason         String?       @map("failure_reason") @db.Text
   receipt               String?       @db.VarChar(40) // Custom receipt number

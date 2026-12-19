@@ -46,6 +46,7 @@ import {
 import { api } from '@/api/api';
 import { useAuthStore } from '@/store/authStore';
 import toast from 'react-hot-toast';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Types
 interface ClassOption {
@@ -113,7 +114,7 @@ interface ViewClassAttendanceProps {
 
 const ViewClassAttendance: React.FC<ViewClassAttendanceProps> = ({ onBack }) => {
   const { school } = useAuthStore();
-  const selectedAcademicYear = '2025-26';
+  const selectedAcademicYear = useAcademicYear();
 
   // State
   const [selectedClass, setSelectedClass] = useState<string>('');

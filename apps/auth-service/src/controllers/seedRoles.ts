@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { validateInput } from '@noviq/common-utils';
-import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission, DEFAULT_SCHOOL_ROLES } from '@noviq/common-utils';
 import { seedRolesSchema } from '../validations/validationSchemas';
 import config from '../config/config';
 import axios from 'axios';
@@ -9,16 +9,8 @@ import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
-const PARENT_ROLE = {
-  name: 'PARENT',
-  description: 'Parent role with limited access to view own children and fees',
-  permissions: [
-    'fee.view_own',
-    'fee.collect',
-    'attendance.view_own',
-    'student.view_own',
-  ],
-};
+// Same PARENT role a school gets on approval (packages/common-utils/src/defaultRoles.ts)
+const PARENT_ROLE = DEFAULT_SCHOOL_ROLES.find(role => role.name === 'PARENT')!;
 
 function getAllValidPermissions(): string[] {
   const allPermissions: string[] = [];

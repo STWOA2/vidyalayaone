@@ -86,6 +86,8 @@ export const PERMISSIONS = {
     PAY: "fee.pay",
     VIEW_REPORTS: "fee.view_reports",
     VIEW_OWN: "fee.view_own",
+    // Platform admin: manage fee structures of any school
+    MANAGE_ALL_SCHOOLS: "fee.manage_all_schools",
   },
   COMMUNICATION: {
     SEND_ANNOUNCEMENT: "communication.send_announcement",

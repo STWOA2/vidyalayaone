@@ -24,6 +24,6 @@ We want NOVIQ to be a friendly, inclusive, and respectful place for everyone —
 
 ## Reporting Issues
 
-If you feel uncomfortable or see someone being treated badly, reach out to us at **[team@vidyalayaone.com]**. We will handle the situation quickly and fairly.  
+If you feel uncomfortable or see someone being treated badly, reach out to us at **[zafriontech@gmail.com]**. We will handle the situation quickly and fairly.  
 
 Thanks for helping us keep NOVIQ welcoming and fun! 🚀

@@ -6,6 +6,9 @@ import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import axios from 'axios';
 import config from '../config/config';
 import { logger } from '@noviq/logger';
+import { checkChangedValue, findGuardian, FieldIssue } from '../utils/uaeFieldChanges';
+import { getCurrentAcademicYear } from '../utils/academicYear';
+import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
 
 const { prisma } = DatabaseService;
 
@@ -30,6 +33,7 @@ export const updateStudent = async (req: Request, res: Response) => {
       lastNameEn,
       firstNameAr,
       lastNameAr,
+      emiratesId,
       admissionNumber,
       bloodGroup,
       nationality,
@@ -96,6 +100,34 @@ export const updateStudent = async (req: Request, res: Response) => {
       return;
     }
 
+    // Phones and Emirates IDs: a value equal to the stored one is kept, so records saved before the UAE checks
+    // can still be edited; a new or changed value must be a valid UAE mobile / Emirates ID.
+    const uaeIssues: FieldIssue[] = [];
+    const checkedEmiratesId = checkChangedValue(emiratesId, existingStudent.emiratesId, 'emiratesId', ['emiratesId'], uaeIssues);
+    if (contactInfo) {
+      const storedContact = (existingStudent.contactInfo as Record<string, string | undefined> | null) || {};
+      contactInfo.primaryPhone =
+        checkChangedValue(contactInfo.primaryPhone, storedContact.primaryPhone ?? storedContact.phone, 'mobile', ['contactInfo', 'primaryPhone'], uaeIssues)
+        ?? contactInfo.primaryPhone;
+    }
+    if (parentInfo) {
+      const info = parentInfo as Record<string, string | undefined>;
+      const people: [string, string | undefined][] = [['father', 'father'], ['mother', 'mother'], ['guardian', parentInfo.guardianRelation]];
+      for (const [who, relation] of people) {
+        const stored = findGuardian(existingStudent.guardians, relation);
+        info[`${who}Phone`] = checkChangedValue(info[`${who}Phone`], stored?.phone, 'mobile', ['parentInfo', `${who}Phone`], uaeIssues);
+        info[`${who}EmiratesId`] = checkChangedValue(info[`${who}EmiratesId`], stored?.emiratesId, 'emiratesId', ['parentInfo', `${who}EmiratesId`], uaeIssues);
+      }
+    }
+    if (uaeIssues.length > 0) {
+      res.status(400).json({
+        success: false,
+        error: { message: 'Zod input validation failed', issues: uaeIssues },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
     const updatedStudent = await prisma.$transaction(async (tx) => {
       const student = await tx.student.update({
         where: { id },
@@ -104,6 +136,7 @@ export const updateStudent = async (req: Request, res: Response) => {
           lastNameEn: lastNameEn || undefined,
           firstNameAr: firstNameAr || undefined,
           lastNameAr: lastNameAr || undefined,
+          emiratesId: checkedEmiratesId,
           admissionNumber: admissionNumber || undefined,
           bloodGroup: bloodGroup || undefined,
           nationality: nationality || undefined,
@@ -139,6 +172,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.fatherName.split(' ')[0] || undefined,
                 lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.fatherPhone || undefined,
+                emiratesId: parentInfo.fatherEmiratesId || undefined,
+                ...guardianDetails(parentInfo, 'father'),
                 schoolId: claims.schoolId,
               },
             });
@@ -148,6 +183,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.fatherName.split(' ')[0],
                 lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.fatherPhone,
+                emiratesId: parentInfo.fatherEmiratesId,
+                ...guardianDetails(parentInfo, 'father'),
                 schoolId: claims.schoolId,
               },
             });
@@ -157,6 +194,7 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: 'Father',
+                isVisaSponsor: isVisaSponsor(parentInfo, 'father'),
                 schoolId: claims.schoolId,
               },
             });
@@ -175,6 +213,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.motherName.split(' ')[0] || undefined,
                 lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.motherPhone || undefined,
+                emiratesId: parentInfo.motherEmiratesId || undefined,
+                ...guardianDetails(parentInfo, 'mother'),
                 schoolId: claims.schoolId,
               },
             });
@@ -184,6 +224,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.motherName.split(' ')[0],
                 lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.motherPhone,
+                emiratesId: parentInfo.motherEmiratesId,
+                ...guardianDetails(parentInfo, 'mother'),
                 schoolId: claims.schoolId,
               },
             });
@@ -193,6 +235,7 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: 'Mother',
+                isVisaSponsor: isVisaSponsor(parentInfo, 'mother'),
                 schoolId: claims.schoolId,
               },
             });
@@ -211,6 +254,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.guardianName.split(' ')[0] || undefined,
                 lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || undefined,
                 phone: parentInfo.guardianPhone || undefined,
+                emiratesId: parentInfo.guardianEmiratesId || undefined,
+                ...guardianDetails(parentInfo, 'guardian'),
                 schoolId: claims.schoolId,
               },
             });
@@ -220,6 +265,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 firstNameEn: parentInfo.guardianName.split(' ')[0],
                 lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
                 phone: parentInfo.guardianPhone,
+                emiratesId: parentInfo.guardianEmiratesId,
+                ...guardianDetails(parentInfo, 'guardian'),
                 schoolId: claims.schoolId,
               },
             });
@@ -229,9 +276,26 @@ export const updateStudent = async (req: Request, res: Response) => {
                 studentId: id,
                 guardianId: newGuardian.id,
                 relation: parentInfo.guardianRelation,
+                isVisaSponsor: isVisaSponsor(parentInfo, 'guardian'),
                 schoolId: claims.schoolId,
               },
             });
+          }
+        }
+      }
+
+      if (parentInfo?.visaSponsor) {
+        const links = await tx.studentGuardian.findMany({ where: { studentId: id } });
+        const sponsorRelation = parentInfo.visaSponsor === 'GUARDIAN' ? parentInfo.guardianRelation?.toLowerCase() : parentInfo.visaSponsor.toLowerCase();
+        for (const link of links) {
+          const relation = link.relation?.toLowerCase();
+          const isSponsor = parentInfo.visaSponsor === 'NONE'
+            ? false
+            : parentInfo.visaSponsor === 'GUARDIAN' && !sponsorRelation
+            ? relation !== 'father' && relation !== 'mother'
+            : relation === sponsorRelation;
+          if (link.isVisaSponsor !== isSponsor) {
+            await tx.studentGuardian.update({ where: { id: link.id }, data: { isVisaSponsor: isSponsor } });
           }
         }
       }
@@ -262,14 +326,22 @@ export const updateStudent = async (req: Request, res: Response) => {
               classId,
               sectionId,
               rollNumber,
-              academicYear: academicYear || '2025-26',
+              academicYear: academicYear || getCurrentAcademicYear(),
               isCurrent: true,
             }
           });
         }
       }
 
-      return student;
+      // Re-read so the response shows the guardian and enrollment changes made above.
+      return tx.student.findUniqueOrThrow({
+        where: { id },
+        include: {
+          guardians: { include: { guardian: true } },
+          enrollments: { where: { isCurrent: true } },
+          documents: true,
+        },
+      });
     });
 
     const enrichedEnrollments = await Promise.all(
