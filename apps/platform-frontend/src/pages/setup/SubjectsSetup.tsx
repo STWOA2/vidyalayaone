@@ -13,12 +13,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { schoolAPI } from '@/lib/api';
 import { useSchoolStore } from '@/store/schoolStore';
 import { toast } from '@/hooks/use-toast';
+import { getCurrentAcademicYear, getSelectableAcademicYears } from '@/lib/academicYear';
+import { AcademicYearField } from '@/components/setup/AcademicYearField';
 import { Loader2, BookOpen, ArrowLeft, Plus, X } from 'lucide-react';
 
 // Validation schema for subjects setup
 const subjectsSetupSchema = z.object({
   schoolId: z.string().uuid('Invalid school ID'),
-  academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2024-25)'),
+  academicYear: z.string().refine((y) => getSelectableAcademicYears().includes(y), 'Choose the current or the next academic year'),
 });
 
 type SubjectsSetupForm = z.infer<typeof subjectsSetupSchema>;
@@ -67,16 +69,17 @@ const SubjectsSetup = () => {
     resolver: zodResolver(subjectsSetupSchema as any),
     defaultValues: {
       schoolId: schoolId || '',
-      academicYear: `${new Date().getFullYear()}-${(new Date().getFullYear() + 1).toString().slice(-2)}`,
+      academicYear: getCurrentAcademicYear(),
     },
   });
 
   // Load existing classes and global subjects
+  const selectedAcademicYear = form.watch('academicYear');
   useEffect(() => {
     if (schoolId) {
       loadClassesAndSubjects();
     }
-  }, [schoolId]);
+  }, [schoolId, selectedAcademicYear]);
 
   const loadClassesAndSubjects = async () => {
     try {
@@ -339,6 +342,8 @@ const SubjectsSetup = () => {
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-12">
+                  <AcademicYearField control={form.control} />
+
                   {/* Subjects Configuration */}
                   <div className="space-y-8">
                     <div className="flex items-center gap-3">

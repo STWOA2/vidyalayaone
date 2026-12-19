@@ -42,6 +42,29 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, config.jwt.accessSecret) as any;
 
+    // resolveSchool always sets x-context, so x-school-id is trusted only in a school context
+    // (on a platform host a client could have sent it). Read both before they are stripped.
+    const resolvedSchoolId =
+      req.headers['x-context'] === 'school' ? (req.headers['x-school-id'] as string | undefined) : undefined;
+
+    if (decoded.schoolId && resolvedSchoolId && decoded.schoolId !== resolvedSchoolId) {
+      logger.warn('Token school does not match the school portal', {
+        userId: decoded.id,
+        tokenSchoolId: decoded.schoolId,
+        portalSchoolId: resolvedSchoolId,
+        url: req.url,
+      });
+      res.status(403).json({
+        success: false,
+        error: {
+          code: 'SCHOOL_MISMATCH',
+          message: "This account belongs to a different school. Please sign in to this school's portal.",
+        },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
     stripIdentityHeaders(req);
 
     const privateKey = await getPrivateKey();
@@ -51,7 +74,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
         sub: decoded.id,
         role: decoded.roleName,
         permissions: decoded.permissions || [],
-        schoolId: decoded.schoolId || req.headers['x-school-id'] as string || '',
+        schoolId: decoded.schoolId || resolvedSchoolId || '',
         requestId: req.headers['x-request-id'] as string || '',
         aud: CONTEXT_TOKEN_AUDIENCE,
       },

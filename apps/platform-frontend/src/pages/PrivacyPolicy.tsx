@@ -146,7 +146,7 @@ const PrivacyPolicy = () => {
                 <div className="bg-muted/50 p-6 rounded-lg">
                   <p className="font-semibold text-foreground mb-2">NOVIQ Technologies</p>
                   <p className="text-muted-foreground mb-1">
-                    C-318, Hall 1, IIT Kanpur, Kalyanpur, Kanpur, Uttar Pradesh, India – 208016
+                    Office 305, Al Mansoori Building, Baniyas East, Abu Dhabi, United Arab Emirates – P.O. Box 31245
                   </p>
                   <p className="text-muted-foreground mb-1">
                     Email:{" "}

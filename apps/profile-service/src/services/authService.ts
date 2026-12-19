@@ -55,6 +55,7 @@ export class AuthService {
           timeout: this.timeout,
           headers: {
             'Content-Type': 'application/json',
+            'x-internal-request': 'true',
             ...(userData.contextToken && { 'x-context-token': userData.contextToken }),
           },
         }
@@ -96,6 +97,7 @@ export class AuthService {
           timeout: this.timeout,
           headers: {
             'Content-Type': 'application/json',
+            'x-internal-request': 'true',
             ...(userData.contextToken && { 'x-context-token': userData.contextToken }),
           },
         }
@@ -132,6 +134,7 @@ export class AuthService {
         {
           timeout: this.timeout,
           headers: {
+            'x-internal-request': 'true',
             ...(contextToken && { 'x-context-token': contextToken }),
           },
         }

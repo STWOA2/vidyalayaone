@@ -333,7 +333,7 @@ export const FeeSubmissionForm: React.FC<FeeSubmissionFormProps> = ({
                         name={`payments.${index}.amount`}
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Amount (₹)</FormLabel>
+                            <FormLabel>Amount (AED)</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -459,7 +459,7 @@ export const FeeSubmissionForm: React.FC<FeeSubmissionFormProps> = ({
                 <div className="border-t pt-4">
                   <div className="flex justify-between items-center text-lg font-semibold">
                     <span>Total Amount:</span>
-                    <span className="text-green-600">₹{calculateTotal().toLocaleString('en-IN')}</span>
+                    <span className="text-green-600">AED {calculateTotal().toLocaleString('en-AE')}</span>
                   </div>
                 </div>
               </CardContent>

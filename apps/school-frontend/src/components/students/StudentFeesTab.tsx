@@ -80,9 +80,9 @@ const StudentFeesTab: React.FC<StudentFeesTabProps> = ({ studentId }) => {
 
   const formatCurrency = (amount: number | undefined | null) => {
     if (amount === undefined || amount === null || isNaN(amount)) {
-      return '₹0';
+      return 'AED 0';
     }
-    return `₹${amount.toLocaleString('en-IN')}`;
+    return `AED ${amount.toLocaleString('en-AE')}`;
   };
 
   const formatDate = (dateString: string | undefined) => {

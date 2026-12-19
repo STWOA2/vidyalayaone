@@ -53,6 +53,7 @@ import {
 import type { ProfileServiceStudent } from '@/api/types';
 import { useClassesStore } from '@/store/classesStore';
 import { useAuthStore } from '@/store/authStore';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Form validation schema for accepting application
 const acceptApplicationSchema = z.object({
@@ -83,6 +84,7 @@ const ApplicationDetailPage: React.FC = () => {
 
   // Auth and classes store
   const { school } = useAuthStore();
+  const academicYear = useAcademicYear();
   const classesFromStore = useClassesStore(state => state.classes);
   const fetchClassesAndSections = useClassesStore(state => state.fetchClassesAndSections);
   const classesStoreLoading = useClassesStore(state => state.isLoading);
@@ -103,8 +105,8 @@ const ApplicationDetailPage: React.FC = () => {
   // Fetch classes and sections for the current school
   useEffect(() => {
     if (!school?.id) return;
-    fetchClassesAndSections(school.id, '2025-26').catch(console.error);
-  }, [school?.id, fetchClassesAndSections]);
+    fetchClassesAndSections(school.id, academicYear).catch(console.error);
+  }, [school?.id, academicYear, fetchClassesAndSections]);
 
   // Get available sections for selected class
   const availableSections = React.useMemo(() => {

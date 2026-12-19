@@ -7,6 +7,7 @@ import profileRoutes from './routes/profileRoutes';
 import internalRoutes from './routes/internalRoutes';
 import { createStudentApplication } from './controllers/createStudentApplication';
 import { errorHandler, notFound, contextTokenMiddleware } from '@noviq/common-middleware';
+import { runAsSchool } from '@noviq/tenant-extension';
 import { logger } from '@noviq/logger';
 import type { ErrorRequestHandler } from 'express';
 
@@ -46,9 +47,24 @@ app.get('/health', (req: Request, res: Response) => {
   });
 });
 
-// Public route — no context token required (reads x-school-id from gateway headers)
+// Public route — no context token required. The gateway resolves the school from the subdomain and sets
+// x-school-id; scoped models (Guardian, StudentGuardian, Document) need that school as tenant context.
+const publicSchoolContext = (req: Request, res: Response, next: NextFunction) => {
+  const schoolId = req.headers['x-school-id'] as string | undefined;
+  if (!schoolId) {
+    res.status(400).json({
+      success: false,
+      error: { message: 'School not found. Please ensure you are accessing the correct school portal.' },
+      timestamp: new Date().toISOString(),
+    });
+    return;
+  }
+  runAsSchool(schoolId, () => next());
+};
+
 app.post(
   `${config.server.apiPrefix}/profile/students/apply`,
+  publicSchoolContext,
   createStudentApplication,
 );
 

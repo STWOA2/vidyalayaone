@@ -194,7 +194,7 @@ class PaymentHandler {
         // Show success message
         this.showSuccessMessage({
           paymentId: payment.razorpayPaymentId,
-          amount: payment.amount / 100, // Convert from paise to rupees
+          amount: payment.amount / 100, // Convert from fils to dirhams
           receiptId: receipt.id,
         });
 
@@ -221,7 +221,7 @@ class PaymentHandler {
       Payment Successful! 
       
       Payment ID: ${data.paymentId}
-      Amount: ₹${data.amount}
+      Amount: AED ${data.amount}
       
       Your receipt will be downloaded automatically.
     `);
@@ -321,7 +321,7 @@ export const PaymentButton: React.FC<{
       disabled={loading}
       className="payment-button"
     >
-      {loading ? 'Processing...' : `Pay ₹${schoolData.registrationAmount}`}
+      {loading ? 'Processing...' : `Pay AED ${schoolData.registrationAmount}`}
     </button>
   );
 };
@@ -336,7 +336,7 @@ export const createPaymentForm = (containerId: string, schoolData: any) => {
       <h3>School Registration Payment</h3>
       <div class="school-info">
         <p><strong>School:</strong> ${schoolData.schoolName}</p>
-        <p><strong>Amount:</strong> ₹${schoolData.registrationAmount}</p>
+        <p><strong>Amount:</strong> AED ${schoolData.registrationAmount}</p>
       </div>
       <button id="pay-button" class="payment-button">
         Pay Now

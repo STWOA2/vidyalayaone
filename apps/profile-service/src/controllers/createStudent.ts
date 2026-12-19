@@ -6,6 +6,7 @@ import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { authService } from '../services/authService';
 import { sendStudentCredentialsEmail } from '../services/studentCredentialsEmail';
 import { logger } from '@noviq/logger';
+import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
 
 const { prisma } = DatabaseService;
 
@@ -38,6 +39,7 @@ export const createStudent = async (req: Request, res: Response) => {
       lastNameEn,
       firstNameAr,
       lastNameAr,
+      emiratesId,
       admissionNumber,
       bloodGroup,
       nationality,
@@ -107,6 +109,9 @@ export const createStudent = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.fatherName.split(' ')[0] || parentInfo.fatherName,
           lastNameEn: parentInfo.fatherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.fatherPhone,
+          emiratesId: parentInfo.fatherEmiratesId,
+          details: guardianDetails(parentInfo, 'father'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'father'),
           email: null,
           relation: 'FATHER',
           address,
@@ -117,6 +122,9 @@ export const createStudent = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.motherName.split(' ')[0] || parentInfo.motherName,
           lastNameEn: parentInfo.motherName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.motherPhone,
+          emiratesId: parentInfo.motherEmiratesId,
+          details: guardianDetails(parentInfo, 'mother'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'mother'),
           email: null,
           relation: 'MOTHER',
           address,
@@ -127,6 +135,9 @@ export const createStudent = async (req: Request, res: Response) => {
           firstNameEn: parentInfo.guardianName.split(' ')[0] || parentInfo.guardianName,
           lastNameEn: parentInfo.guardianName.split(' ').slice(1).join(' ') || '',
           phone: parentInfo.guardianPhone,
+          emiratesId: parentInfo.guardianEmiratesId,
+          details: guardianDetails(parentInfo, 'guardian'),
+          isVisaSponsor: isVisaSponsor(parentInfo, 'guardian'),
           email: null,
           relation: parentInfo.guardianRelation || 'GUARDIAN',
           address,
@@ -154,7 +165,9 @@ export const createStudent = async (req: Request, res: Response) => {
         firstNameEn,
         lastNameEn,
         schoolId,
-        roleName: 'STUDENT'
+        roleName: 'STUDENT',
+      // auth-service requires the caller's context token
+      contextToken: req.headers['x-context-token'] as string | undefined,
       });
 
       if (!userCreationResult.success || !userCreationResult.data?.user?.id) {
@@ -178,6 +191,7 @@ export const createStudent = async (req: Request, res: Response) => {
             lastNameEn,
             firstNameAr,
             lastNameAr,
+            emiratesId,
             bloodGroup,
             nationality,
             admissionDate: new Date(admissionDate),
@@ -197,6 +211,8 @@ export const createStudent = async (req: Request, res: Response) => {
               firstNameEn: guardianData.firstNameEn,
               lastNameEn: guardianData.lastNameEn,
               phone: guardianData.phone,
+              emiratesId: guardianData.emiratesId,
+              ...guardianData.details,
               email: guardianData.email,
               address: guardianData.address,
             },
@@ -208,6 +224,7 @@ export const createStudent = async (req: Request, res: Response) => {
               studentId: student.id,
               guardianId: guardian.id,
               relation: guardianData.relation,
+              isVisaSponsor: !!guardianData.isVisaSponsor,
             },
           });
 
@@ -263,7 +280,7 @@ export const createStudent = async (req: Request, res: Response) => {
 
       try {
         if (email) {
-          await sendStudentCredentialsEmail(email, username, password);
+          await sendStudentCredentialsEmail(email, username, password, req.headers['x-context-token'] as string | undefined);
         }
       } catch (emailError) {
         logger.warn('Failed to send student credentials email', { error: emailError });
@@ -280,7 +297,7 @@ export const createStudent = async (req: Request, res: Response) => {
 
       if (createdUserId) {
         try {
-          await authService.deleteUser(createdUserId);
+          await authService.deleteUser(createdUserId, req.headers['x-context-token'] as string | undefined);
         } catch (rollbackError) {
           logger.error('Failed to rollback user creation', { userId: createdUserId, error: rollbackError });
         }

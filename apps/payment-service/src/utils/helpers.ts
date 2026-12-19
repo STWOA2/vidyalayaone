@@ -1,9 +1,9 @@
 /**
- * Format amount from paise to rupees
+ * Format amount from fils to dirhams
  */
 export const formatAmount = (amountInPaise: number): string => {
   const rupees = amountInPaise / 100;
-  return `₹${rupees.toFixed(2)}`;
+  return `AED ${rupees.toFixed(2)}`;
 };
 
 /**

@@ -374,7 +374,7 @@ const TeacherDetailPage: React.FC = () => {
                   {teacher.salary && (
                     <TableRow>
                       <TableCell className="font-medium">Salary</TableCell>
-                      <TableCell className="font-medium">₹{teacher.salary.toLocaleString()} per month</TableCell>
+                      <TableCell className="font-medium">AED {teacher.salary.toLocaleString()} per month</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

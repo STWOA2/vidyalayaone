@@ -84,7 +84,7 @@ const About = () => {
             <span className="text-primary">NOVIQ</span>
           </h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
-            Born from the vision to revolutionize school management in India, NOVIQ combines cutting-edge technology 
+            Born from the vision to revolutionize school management in the UAE, NOVIQ combines cutting-edge technology 
             with deep understanding of educational needs.
           </p>
         </div>
@@ -105,7 +105,7 @@ const About = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  To democratize education technology in India by providing schools with affordable, 
+                  To democratize education technology across the UAE by providing schools with affordable, 
                   comprehensive management solutions that enhance administrative efficiency and improve 
                   educational outcomes for every student.
                 </p>
@@ -123,7 +123,7 @@ const About = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  To be India's most trusted school management platform, empowering educational 
+                  To be the UAE's most trusted school management platform, empowering educational 
                   institutions with innovative technology that transforms the way schools operate 
                   and students learn.
                 </p>
@@ -183,7 +183,7 @@ const About = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  To democratize school management technology across India, making comprehensive administrative tools accessible and affordable for schools of all sizes. We believe every educational institution deserves world-class technology to enhance their operations and student outcomes.
+                  To democratize school management technology across the UAE, making comprehensive administrative tools accessible and affordable for schools of all sizes. We believe every educational institution deserves world-class technology to enhance their operations and student outcomes.
                 </p>
               </CardContent>
             </Card>
@@ -199,7 +199,7 @@ const About = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  To become India's most trusted school management platform, empowering millions of educators and students through innovative technology that simplifies administration and enhances the educational experience nationwide.
+                  To become the UAE's most trusted school management platform, empowering millions of educators and students through innovative technology that simplifies administration and enhances the educational experience across all seven emirates.
                 </p>
               </CardContent>
             </Card>

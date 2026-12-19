@@ -75,7 +75,10 @@ const FEE_CATEGORIES = [
 ];
 
 const GRADES = ['9', '10', '11', '12'];
-const ACADEMIC_YEARS = ['2024-25', '2025-26', '2026-27'];
+import { getSelectableAcademicYears } from '@/utils/academicYear';
+import { getSelectedAcademicYear } from '@/store/academicYearStore';
+
+const ACADEMIC_YEARS = getSelectableAcademicYears();
 
 export const FeeStructureForm: React.FC<FeeStructureFormProps> = ({
   open,
@@ -88,7 +91,7 @@ export const FeeStructureForm: React.FC<FeeStructureFormProps> = ({
   const form = useForm<FeeStructureForm>({
     defaultValues: {
       structureName: '',
-      academicYear: '2024-25',
+      academicYear: getSelectedAcademicYear(),
       applicableGrades: [],
       feeCategories: [
         {
@@ -294,7 +297,7 @@ export const FeeStructureForm: React.FC<FeeStructureFormProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Amount (₹) *</Label>
+                      <Label>Amount (AED) *</Label>
                       <Input
                         type="number"
                         placeholder="0"
@@ -335,7 +338,7 @@ export const FeeStructureForm: React.FC<FeeStructureFormProps> = ({
               <div className="flex justify-between items-center p-4 bg-muted rounded-lg">
                 <span className="font-medium">Total Fee Amount:</span>
                 <span className="text-lg font-bold text-green-600">
-                  ₹{totalAmount.toLocaleString('en-IN')}
+                  AED {totalAmount.toLocaleString('en-AE')}
                 </span>
               </div>
             </CardContent>

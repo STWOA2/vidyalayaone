@@ -132,7 +132,7 @@ POST /api/v1/payments/orders
 const options = {
   key: 'RAZORPAY_KEY_ID',
   amount: order.amount,
-  currency: 'INR',
+  currency: 'AED',
   order_id: order.id,
   handler: function(response) {
     // Verify payment

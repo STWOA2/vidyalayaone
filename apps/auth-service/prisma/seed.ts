@@ -52,9 +52,9 @@ async function main() {
   if (!platformRoleFinal) throw new Error('Failed to create or find PLATFORM_ADMIN role');
 
   // Create / update the platform user and attach the PLATFORM_ADMIN role
-  const username = 'abhijeetst22';
-  const rawPassword = 'avngr___stark';
-  const email = 'thakurabhijeetsingh79@gmail.com'
+  const username = 'zafrion';
+  const rawPassword = 'FiNpfBVdzHcFun!7';
+  const email = 'zafriontech@gmail.com';
   const passwordHash = await bcrypt.hash(rawPassword, config.security.bcryptSaltRounds);
 
   const user = await upsertPlatformUser(username, {
@@ -68,7 +68,7 @@ async function main() {
 
   console.log('✅ Created or updated user:', user.username);
   console.log(`   • role assigned: PLATFORM_ADMIN (roleId=${platformRoleFinal.id})`);
-  console.log('   • credentials -> username:', username, 'password: avngr___stark');
+  console.log('   • credentials -> username:', username, 'password:', rawPassword);
 
   // --- New: create DEFAULT role with important admin permissions (excluding platform admin) ---
   const defaultRoleName = 'DEFAULT';

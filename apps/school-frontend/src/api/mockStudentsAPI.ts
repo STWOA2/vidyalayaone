@@ -84,7 +84,7 @@ const mockStudents: Record<string, Student> = {
       { id: 4, name: "Aadhar Card", url: "#" }
     ],
     fees: {
-      structure: "Annual: 45,000 INR",
+      structure: "Annual: 45,000 AED",
       nextDue: "2025-04-10",
       totalAmount: 45000,
       paidAmount: 45000,
@@ -133,7 +133,7 @@ const mockStudents: Record<string, Student> = {
       { id: 4, name: "Merit Certificate", url: "#" }
     ],
     fees: {
-      structure: "Annual: 50,000 INR",
+      structure: "Annual: 50,000 AED",
       nextDue: "2025-01-15",
       totalAmount: 50000,
       paidAmount: 30000,
@@ -180,7 +180,7 @@ const mockStudents: Record<string, Student> = {
       { id: 3, name: "Address Proof", url: "#" }
     ],
     fees: {
-      structure: "Annual: 48,000 INR",
+      structure: "Annual: 48,000 AED",
       nextDue: "2024-12-20",
       totalAmount: 48000,
       paidAmount: 16000,
@@ -225,7 +225,7 @@ const mockStudents: Record<string, Student> = {
       { id: 2, name: "Previous School TC", url: "#" }
     ],
     fees: {
-      structure: "Annual: 46,000 INR",
+      structure: "Annual: 46,000 AED",
       nextDue: "2024-08-25",
       totalAmount: 46000,
       paidAmount: 0,
@@ -270,7 +270,7 @@ const mockStudents: Record<string, Student> = {
       { id: 4, name: "Sports Certificate", url: "#" }
     ],
     fees: {
-      structure: "Annual: 52,000 INR",
+      structure: "Annual: 52,000 AED",
       nextDue: "2025-01-30",
       totalAmount: 52000,
       paidAmount: 26000,
@@ -318,7 +318,7 @@ const mockStudents: Record<string, Student> = {
       { id: 3, name: "Address Proof", url: "#" }
     ],
     fees: {
-      structure: "Annual: 40,000 INR",
+      structure: "Annual: 40,000 AED",
       nextDue: "2025-09-10",
       totalAmount: 40000,
       paidAmount: 30000,

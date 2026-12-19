@@ -155,7 +155,7 @@ export const deleteStudents = async (req: Request, res: Response) => {
         if (student.userId) {
           // deletion step logged via structured logger
           try {
-            const userDeleteResult = await authService.deleteUser(student.userId);
+            const userDeleteResult = await authService.deleteUser(student.userId, req.headers['x-context-token'] as string | undefined);
             if (userDeleteResult.success) {
               deleteResult.deletedUsers.push(student.userId);
               // deletion step logged via structured logger

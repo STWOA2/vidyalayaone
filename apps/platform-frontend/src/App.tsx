@@ -27,6 +27,7 @@ import ClassesSetup from "./pages/setup/ClassesSetup";
 import SectionsSetup from "./pages/setup/SectionsSetup";
 import SubjectsSetup from "./pages/setup/SubjectsSetup";
 import SubjectsAdmin from "./pages/admin/SubjectsAdmin";
+import FeesAdmin from "./pages/admin/FeesAdmin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -105,6 +106,15 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <SubjectsAdmin />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Platform admin: any school's fee structures (the page itself checks the permission) */}
+              <Route
+                path="/admin/fees"
+                element={
+                  <ProtectedRoute>
+                    <FeesAdmin />
                   </ProtectedRoute>
                 }
               />

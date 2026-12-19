@@ -16,15 +16,15 @@ class RazorpayService {
    * Create a new order for school registration payment
    */
   async createOrder(params: {
-    amount: number; // Amount in rupees (will be converted to paise)
+    amount: number; // Amount in dirhams (will be converted to fils)
     schoolId: string;
     receipt?: string;
     notes?: Record<string, any>;
   }) {
     try {
       const orderOptions = {
-        amount: Math.round(params.amount * 100), // Convert to paise
-        currency: 'INR',
+        amount: Math.round(params.amount * 100), // Convert to fils
+        currency: 'AED',
         receipt: params.receipt || `school_${params.schoolId}_${Date.now()}`,
         notes: {
           schoolId: params.schoolId,
@@ -121,7 +121,7 @@ class RazorpayService {
       };
 
       if (amount) {
-        refundOptions.amount = Math.round(amount * 100); // Convert to paise
+        refundOptions.amount = Math.round(amount * 100); // Convert to fils
       }
 
       return await this.razorpay.payments.refund(paymentId, refundOptions);

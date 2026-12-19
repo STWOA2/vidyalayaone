@@ -258,7 +258,7 @@ const FeesPage: React.FC = () => {
   };
 
   const formatCurrency = (amount: number) => {
-    return `₹${amount.toLocaleString('en-IN')}`;
+    return `AED ${amount.toLocaleString('en-AE')}`;
   };
 
   const chartData = useMemo(() => {
@@ -663,7 +663,7 @@ const FeesPage: React.FC = () => {
                           <div className="space-y-1">
                             <div className="font-medium">Grade {structure.grade}</div>
                             <div className="text-sm text-muted-foreground">
-                              {structure.students} students • ₹{structure.totalAmount.toLocaleString('en-IN')} total
+                              {structure.students} students • AED {structure.totalAmount.toLocaleString('en-AE')} total
                             </div>
                             <div className="flex gap-1">
                               {structure.categories.map((category) => (
@@ -747,7 +747,7 @@ const FeesPage: React.FC = () => {
                             </div>
                             <div className="flex items-center gap-3">
                               <div className="text-right text-sm">
-                                <div className="font-medium">₹{student.balanceDue?.toLocaleString('en-IN')}</div>
+                                <div className="font-medium">AED {student.balanceDue?.toLocaleString('en-AE')}</div>
                                 <div className="text-muted-foreground">pending</div>
                               </div>
                               <Button

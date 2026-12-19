@@ -4,6 +4,7 @@ import { createUserForTeacher } from '../controllers/createUserForTeacher';
 import { sendStudentCredentialsEmailController } from '../controllers/sendStudentCredentialsEmail';
 import { sendTeacherCredentialsEmailController } from '../controllers/sendTeacherCredentialsEmail';
 import { provisionUser } from '../controllers/provisionUser';
+import { seedDefaultSchoolRoles } from '../controllers/seedDefaultSchoolRoles';
 import rateLimit from 'express-rate-limit';
 
 const router: Router = Router();
@@ -25,5 +26,6 @@ router.delete('/users/:userId', internalLimiter, deleteUser);
 router.post('/send-student-credentials-email', internalLimiter, sendStudentCredentialsEmailController);
 router.post('/send-teacher-credentials-email', internalLimiter, sendTeacherCredentialsEmailController);
 router.post('/provision-user', internalLimiter, provisionUser);
+router.post('/seed-default-school-roles', internalLimiter, seedDefaultSchoolRoles);
 
 export default router;

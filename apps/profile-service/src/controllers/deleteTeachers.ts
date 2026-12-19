@@ -106,7 +106,7 @@ export const deleteTeachers = async (req: Request, res: Response) => {
         });
 
         try {
-          const userDeleteResult = await authService.deleteUser(teacher.userId);
+          const userDeleteResult = await authService.deleteUser(teacher.userId, req.headers['x-context-token'] as string | undefined);
           if (userDeleteResult.success) {
             deleteResult.deletedUsers.push(teacher.userId);
           } else {

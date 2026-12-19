@@ -40,6 +40,7 @@ import {
 import { api } from '@/api/api';
 import { useAuthStore } from '@/store/authStore';
 import toast from 'react-hot-toast';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Types
 interface Student {
@@ -102,7 +103,7 @@ const ViewStudentAttendance: React.FC<ViewStudentAttendanceProps> = ({ onBack })
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedSection, setSelectedSection] = useState<string>('all');
-  const [selectedAcademicYear] = useState('2025-26');
+  const selectedAcademicYear = useAcademicYear();
   const [sortField, setSortField] = useState<'name' | 'rollNumber' | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [currentDate, setCurrentDate] = useState(new Date());

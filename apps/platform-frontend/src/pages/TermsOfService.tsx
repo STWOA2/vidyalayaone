@@ -122,8 +122,8 @@ const TermsOfService = () => {
               <section className="mb-8">
                 <h2 className="text-2xl font-semibold text-foreground mb-4">9. Governing Law</h2>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• These Terms are governed by the laws of <strong>Uttar Pradesh, India</strong>, without regard to conflict of law principles.</li>
-                  <li>• Any disputes arising out of or relating to these Terms or the Service shall be resolved exclusively in the courts located in <strong>Kanpur, Uttar Pradesh, India</strong>.</li>
+                  <li>• These Terms are governed by the laws of the <strong>Emirate of Abu Dhabi</strong> and the applicable federal laws of the <strong>United Arab Emirates</strong>, without regard to conflict of law principles.</li>
+                  <li>• Any disputes arising out of or relating to these Terms or the Service shall be resolved exclusively in the courts located in <strong>Abu Dhabi, United Arab Emirates</strong>.</li>
                 </ul>
               </section>
 
@@ -146,7 +146,7 @@ const TermsOfService = () => {
                 <div className="bg-muted/50 p-6 rounded-lg">
                   <p className="font-semibold text-foreground mb-2">NOVIQ Technologies</p>
                   <p className="text-muted-foreground mb-1">
-                    C-318, Hall 1, IIT Kanpur, Kalyanpur, Kanpur, Uttar Pradesh, India – 208016
+                    Office 305, Al Mansoori Building, Baniyas East, Abu Dhabi, United Arab Emirates – P.O. Box 31245
                   </p>
                   <p className="text-muted-foreground mb-1">
                     Email:{" "}

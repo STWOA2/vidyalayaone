@@ -60,6 +60,7 @@ import AcademicCalendarPage from './pages/academic-calendar/AcademicCalendarPage
 
 // Fees Pages
 import FeesPage from './pages/fees/FeesPage';
+import FeeStructuresPage from './pages/fees/FeeStructuresPage';
 
 // Route Guards
 import ProtectedRoute from './components/guards/ProtectedRoute';
@@ -393,6 +394,16 @@ const App: React.FC = () => {
                 </ProtectedRoute>
               }
             /> */}
+
+            {/* Fees: fee structures of the school (real data; the older mock FeesPage stays disabled below) */}
+            <Route
+              path="/fees"
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.FEE.VIEW]}>
+                  <FeeStructuresPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Fees Routes - Admin only */}
             {/* <Route
