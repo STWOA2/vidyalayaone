@@ -1,4 +1,4 @@
-import { getRequestContext } from "@vidyalayaone/tenant-extension";
+import { getRequestContext } from "@noviq/tenant-extension";
 
 export const PERMISSIONS = {
   STUDENT: {
@@ -42,6 +42,8 @@ export const PERMISSIONS = {
     UPDATE: "subject.update",
     DELETE: "subject.delete",
     ASSIGN_TEACHER: "subject.assign_teacher",
+    // Create/edit/delete the global subject list shared by all schools (platform admins only)
+    MANAGE_GLOBAL: "subject.manage_global",
   },
   ATTENDANCE: {
     VIEW: "attendance.view",

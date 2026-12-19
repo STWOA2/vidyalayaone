@@ -12,13 +12,13 @@ RUN pnpm install --frozen-lockfile
 # --- Build stage: compile TypeScript ---
 FROM deps AS build
 COPY apps/api-gateway/ ./apps/api-gateway/
-RUN pnpm --filter @vidyalayaone/events build && \
-    pnpm --filter @vidyalayaone/context-token build && \
-    pnpm --filter @vidyalayaone/tenant-extension build && \
-    pnpm --filter @vidyalayaone/logger build && \
-    pnpm --filter @vidyalayaone/common-utils build && \
-    pnpm --filter @vidyalayaone/common-middleware build && \
-    pnpm --filter @vidyalayaone/api-gateway build
+RUN pnpm --filter @noviq/events build && \
+    pnpm --filter @noviq/context-token build && \
+    pnpm --filter @noviq/tenant-extension build && \
+    pnpm --filter @noviq/logger build && \
+    pnpm --filter @noviq/common-utils build && \
+    pnpm --filter @noviq/common-middleware build && \
+    pnpm --filter @noviq/api-gateway build
 
 # --- Production stage: minimal runtime image ---
 FROM base AS production

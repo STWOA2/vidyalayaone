@@ -1,4 +1,4 @@
-import { getSchoolId, getTenantContext } from "@vidyalayaone/tenant-extension";
+import { getSchoolId, getTenantContext } from "@noviq/tenant-extension";
 
 export function getSchoolContext() {
   const ctx = getTenantContext();

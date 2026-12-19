@@ -148,7 +148,7 @@ async function approveSchool() {
 
 // Main function to run all steps
 async function runSchoolApproval() {
-  console.log('🚀 === VIDYALAYAONE SCHOOL APPROVAL SCRIPT ===');
+  console.log('🚀 === NOVIQ SCHOOL APPROVAL SCRIPT ===');
   console.log(`🌐 Base URL: ${config.baseURL}`);
   console.log(`🏠 Host Header: ${config.host}`);
   console.log('============================================\n');

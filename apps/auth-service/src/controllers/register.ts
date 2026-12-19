@@ -2,10 +2,11 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
 import { createAndSendOtpToEmail } from '../services/otpService';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { registerSchema } from '../validations/validationSchemas';
 import config from '../config/config';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
+import { platformUserWhere } from '../utils/fetchUserBasedOnContext';
 
 const { prisma } = DatabaseService;
 
@@ -38,7 +39,7 @@ export async function register(req: Request, res: Response) {
     }
 
     const existingUser = await prisma.user.findFirst({
-      where: { username, schoolId: defaultRole.schoolId },
+      where: platformUserWhere(username), // includes school owners, so a sign-up cannot reuse their username
     });
 
     if (existingUser) {
@@ -52,7 +53,7 @@ export async function register(req: Request, res: Response) {
             passwordHash,
             isActive: true,
             updatedAt: new Date(),
-            schoolId: defaultRole.schoolId,
+            schoolId: null,
             role: { connect: { id: defaultRole.id } },
           },
         });
@@ -90,7 +91,7 @@ export async function register(req: Request, res: Response) {
           phone,
           passwordHash,
           role: { connect: { id: defaultRole.id } },
-          schoolId: defaultRole.schoolId,
+          schoolId: null,
           isActive: true,
         },
       });

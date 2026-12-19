@@ -20,7 +20,7 @@ const RefundPolicy = () => {
                 <div className="p-8 bg-muted/50 rounded-lg mb-8">
                   <h2 className="text-2xl font-semibold text-foreground mb-4">No Paid Services Currently</h2>
                   <p className="text-muted-foreground leading-relaxed text-lg mb-4">
-                    VidyalayaOne is currently <strong>completely free</strong> for all users. 
+                    NOVIQ is currently <strong>completely free</strong> for all users. 
                     We do not offer any paid services at this time.
                   </p>
                   <p className="text-muted-foreground leading-relaxed">

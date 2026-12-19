@@ -56,7 +56,7 @@ const Pricing = () => {
             <span className="text-primary">Free Trial</span>
           </h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
-            Experience the full power of VidyalayaOne with complete access to all features - completely free for 30 days.
+            Experience the full power of NOVIQ with complete access to all features - completely free for 30 days.
           </p>
         </div>
       </section>
@@ -198,7 +198,7 @@ const Pricing = () => {
                 <CardTitle className="text-lg">What's included in the Free Trial?</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">Full access to all features for 30 days. No restrictions, no limitations - you get the complete VidyalayaOne experience.</p>
+                <p className="text-muted-foreground">Full access to all features for 30 days. No restrictions, no limitations - you get the complete NOVIQ experience.</p>
               </CardContent>
             </Card>
             
@@ -225,7 +225,7 @@ const Pricing = () => {
                 <CardTitle className="text-lg">Do you provide setup support?</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">Yes! We provide free onboarding support and training to help you get started with VidyalayaOne quickly and efficiently.</p>
+                <p className="text-muted-foreground">Yes! We provide free onboarding support and training to help you get started with NOVIQ quickly and efficiently.</p>
               </CardContent>
             </Card>
           </div>

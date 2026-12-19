@@ -28,7 +28,7 @@ const Footer = () => {
               <div className="p-2 bg-primary/10 rounded-xl">
                 <GraduationCap className="h-6 w-6 text-primary" />
               </div>
-              <span className="text-xl font-semibold text-foreground tracking-tight">VidyalayaOne</span>
+              <span className="text-xl font-semibold text-foreground tracking-tight">NOVIQ</span>
             </Link>
           </div>
 
@@ -69,7 +69,7 @@ const Footer = () => {
             <h3 className="text-foreground font-medium text-sm tracking-wide uppercase">Contact</h3>
             <div className="space-y-3">
               <div className="text-muted-foreground text-sm">
-                <p className="font-medium text-foreground">VidyalayaOne Technologies</p>
+                <p className="font-medium text-foreground">NOVIQ Technologies</p>
                 <p>Hall 1, IIT Kanpur</p>
                 <p>Kalyanpur, Kanpur, Uttar Pradesh</p>
                 <p>India – 208016</p>
@@ -86,7 +86,7 @@ const Footer = () => {
         {/* Bottom: Copyright */}
         <div className="mt-12 pt-8 border-t border-border/30">
           <p className="text-center text-muted-foreground text-sm">
-            © 2025 VidyalayaOne Technologies. All rights reserved.
+            © 2025 NOVIQ Technologies. All rights reserved.
           </p>
         </div>
       </div>

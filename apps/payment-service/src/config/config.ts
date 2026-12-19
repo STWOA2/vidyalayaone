@@ -30,7 +30,7 @@ const configSchema = z.object({
   pdf: z.object({
     storagePath: z.string().default('/app/receipts'),
     company: z.object({
-      name: z.string().default('VidyalayaOne'),
+      name: z.string().default('NOVIQ'),
       address: z.string().default('Your Company Address Here'),
       email: z.string().default('contact@vidyalayaone.com'),
       phone: z.string().default('+91-9999999999'),
@@ -68,7 +68,7 @@ const env = {
   pdf: {
     storagePath: process.env.RECEIPT_STORAGE_PATH || '/app/receipts',
     company: {
-      name: process.env.COMPANY_NAME || 'VidyalayaOne',
+      name: process.env.COMPANY_NAME || 'NOVIQ',
       address: process.env.COMPANY_ADDRESS || 'Your Company Address Here',
       email: process.env.COMPANY_EMAIL || 'contact@vidyalayaone.com',
       phone: process.env.COMPANY_PHONE || '+91-9999999999',

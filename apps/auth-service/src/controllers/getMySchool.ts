@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import config from '../config/config';
 import axios from 'axios';
 import DatabaseService from '../services/database';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

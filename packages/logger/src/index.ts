@@ -1,4 +1,4 @@
-import { getTenantContext } from "@vidyalayaone/tenant-extension";
+import { getTenantContext } from "@noviq/tenant-extension";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 

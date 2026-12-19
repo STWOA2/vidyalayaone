@@ -193,7 +193,7 @@ const Login = () => {
                     </div>
                     <div className="relative flex justify-center text-sm">
                       <span className="bg-card px-4 py-2 text-muted-foreground rounded-full backdrop-blur-sm border border-border/30">
-                        New to VidyalayaOne?
+                        New to NOVIQ?
                       </span>
                     </div>
                   </div>

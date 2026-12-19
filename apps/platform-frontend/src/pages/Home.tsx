@@ -207,7 +207,7 @@ const Home = () => {
               Free Trial Available
             </h2>
             <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto font-light">
-              Get started with VidyalayaOne's Free Trial and explore all features. 
+              Get started with NOVIQ's Free Trial and explore all features. 
               No hidden costs, no long-term commitments.
             </p>
             
@@ -252,7 +252,7 @@ const Home = () => {
             Ready to Transform Your School?
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-light">
-            Start your digital transformation journey with VidyalayaOne and experience 
+            Start your digital transformation journey with NOVIQ and experience 
             the future of school management.
           </p>
           

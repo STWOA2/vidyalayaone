@@ -1,6 +1,6 @@
 import axios from 'axios';
 import config from '../config/config';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 
 interface CreateUserRequest {

@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { rejectStudentApplicationSchema } from '../validations/validationSchemas';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

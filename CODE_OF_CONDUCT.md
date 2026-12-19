@@ -1,8 +1,8 @@
-# VidyalayaOne Code of Conduct
+# NOVIQ Code of Conduct
 
 Welcome! 🎉  
 
-We want VidyalayaOne to be a friendly, inclusive, and respectful place for everyone — whether you’re a student, teacher, developer, or contributor. By participating in this project, you agree to treat everyone with kindness and respect.
+We want NOVIQ to be a friendly, inclusive, and respectful place for everyone — whether you’re a student, teacher, developer, or contributor. By participating in this project, you agree to treat everyone with kindness and respect.
 
 ## Be Respectful
 
@@ -26,4 +26,4 @@ We want VidyalayaOne to be a friendly, inclusive, and respectful place for every
 
 If you feel uncomfortable or see someone being treated badly, reach out to us at **[team@vidyalayaone.com]**. We will handle the situation quickly and fairly.  
 
-Thanks for helping us keep VidyalayaOne welcoming and fun! 🚀
+Thanks for helping us keep NOVIQ welcoming and fun! 🚀

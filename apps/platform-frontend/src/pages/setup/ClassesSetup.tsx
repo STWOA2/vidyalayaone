@@ -71,7 +71,8 @@ const ClassesSetup = () => {
       await schoolAPI.addClasses({
         schoolId: data.schoolId,
         classes: data.selectedClasses,
-        academicYear: "2025-26",
+        academicYear: data.academicYear, // same year the Sections/Subjects pages query
+
       });
 
       // Update setup progress

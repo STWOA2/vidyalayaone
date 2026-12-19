@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import axios from 'axios';
 import config from '../config/config';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
-import { logger } from '@vidyalayaone/logger';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

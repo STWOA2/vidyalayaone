@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import DatabaseService from "../../services/database";
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

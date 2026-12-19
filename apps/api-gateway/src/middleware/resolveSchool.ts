@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import axios from 'axios';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
 
 interface CacheEntry {

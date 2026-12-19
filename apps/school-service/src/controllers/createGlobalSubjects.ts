@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { validateInput } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
-import { logger } from '@vidyalayaone/logger';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import { createGlobalSubjectsSchema } from '../validations/validationSchemas';
 
 const { prisma } = DatabaseService;
@@ -14,10 +14,10 @@ export async function createGlobalSubjects(req: Request, res: Response): Promise
 
     const { subjects } = validation.data;
 
-    if (!hasPermission(PERMISSIONS.SUBJECT.CREATE)) {
+    if (!hasPermission(PERMISSIONS.SUBJECT.MANAGE_GLOBAL)) { // shared by all schools: platform admins only
       res.status(403).json({
         success: false,
-        error: { message: 'You do not have permission to create global subjects' },
+        error: { message: 'Only platform administrators can create global subjects' },
         timestamp: new Date().toISOString()
       });
       return;

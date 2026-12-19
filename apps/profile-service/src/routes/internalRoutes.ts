@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { getTeacherDetails } from '../controllers/internal/getTeacherDetails';
 import DatabaseService from '../services/database';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const router: Router = Router();
 

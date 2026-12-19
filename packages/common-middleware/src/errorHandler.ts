@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction, ErrorRequestHandler } from "express";
-import { logger } from "@vidyalayaone/logger";
-import { getTenantContext } from "@vidyalayaone/tenant-extension";
+import { logger } from "@noviq/logger";
+import { getTenantContext } from "@noviq/tenant-extension";
 import { AppError } from "./types.js";
 
 export const errorHandler: ErrorRequestHandler = (

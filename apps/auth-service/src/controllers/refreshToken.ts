@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { refreshTokenSchema } from '../validations/validationSchemas';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

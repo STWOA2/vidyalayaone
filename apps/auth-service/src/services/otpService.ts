@@ -4,7 +4,7 @@ import SmsService from './smsService';
 import config from '../config/config';
 import DatabaseService from '../services/database';
 import { OtpPurpose } from '../generated/client';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

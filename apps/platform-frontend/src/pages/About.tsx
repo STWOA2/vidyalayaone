@@ -81,10 +81,10 @@ const About = () => {
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
             <span className="text-foreground">About</span>
             <br />
-            <span className="text-primary">VidyalayaOne</span>
+            <span className="text-primary">NOVIQ</span>
           </h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
-            Born from the vision to revolutionize school management in India, VidyalayaOne combines cutting-edge technology 
+            Born from the vision to revolutionize school management in India, NOVIQ combines cutting-edge technology 
             with deep understanding of educational needs.
           </p>
         </div>
@@ -302,7 +302,7 @@ const About = () => {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-6">Want to Learn More?</h2>
           <p className="text-muted-foreground mb-8 text-lg">
-            We'd love to hear from you and answer any questions about VidyalayaOne.
+            We'd love to hear from you and answer any questions about NOVIQ.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/contact" className="block">

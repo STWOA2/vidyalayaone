@@ -1,7 +1,7 @@
 {
-  "name": "@vidyalayaone/context-token",
+  "name": "@noviq/context-token",
   "version": "1.0.0",
-  "description": "Ed25519 context token minting and verification for vidyalayaone services",
+  "description": "Ed25519 context token minting and verification for noviq services",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

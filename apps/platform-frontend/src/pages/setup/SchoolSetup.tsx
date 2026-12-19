@@ -243,7 +243,7 @@ const SchoolSetup = () => {
                   Create Your School
                 </h1>
                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                  Fill in the details below to set up your school on VidyalayaOne platform. 
+                  Fill in the details below to set up your school on NOVIQ platform. 
                   All information can be updated later.
                 </p>
               </div>

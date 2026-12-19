@@ -1,6 +1,6 @@
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { ServiceConfig } from '../services/serviceRegistry';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 export function createServiceProxy(service: ServiceConfig) {
   return createProxyMiddleware({

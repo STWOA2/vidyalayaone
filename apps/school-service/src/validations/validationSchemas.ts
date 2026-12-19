@@ -194,6 +194,15 @@ export const createGlobalSubjectsSchema = z.object({
   })).min(1, 'At least one subject is required')
 });
 
+// Update one global subject (at least one field)
+export const updateGlobalSubjectSchema = z.object({
+  name: z.string().trim().min(1, 'Subject name cannot be empty').max(100, 'Subject name too long').optional(),
+  code: z.string().trim().min(1, 'Subject code cannot be empty').max(10, 'Subject code too long').regex(/^[A-Z0-9_-]+$/, 'Subject code can only contain uppercase letters, numbers, hyphens, and underscores').optional(),
+  description: z.string().trim().max(500, 'Description too long').nullable().optional(),
+}).refine(d => d.name !== undefined || d.code !== undefined || d.description !== undefined, {
+  message: 'Provide at least one field to update',
+});
+
 // Class subjects schema
 export const createClassSubjectsSchema = z.object({
   schoolId: z.string().uuid('Invalid school ID format'),

@@ -9,8 +9,8 @@ import HealthCheckService from './services/healthCheck';
 import ServiceRegistry from './services/serviceRegistry';
 import { createServiceProxy } from './utils/proxyUtils';
 import { resolveSchool } from './middleware/resolveSchool';
-import { errorHandler, notFound } from '@vidyalayaone/common-middleware';
-import { logger } from '@vidyalayaone/logger';
+import { errorHandler, notFound } from '@noviq/common-middleware';
+import { logger } from '@noviq/logger';
 import type { ErrorRequestHandler } from 'express';
 import { randomUUID } from 'crypto';
 

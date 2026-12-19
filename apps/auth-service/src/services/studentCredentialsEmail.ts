@@ -1,10 +1,10 @@
 import EmailService from './emailService';
 
 export async function sendStudentCredentialsEmail(email: string, username: string, password: string) {
-  const subject = 'Your Vidyalayaone Student Account Credentials';
+  const subject = 'Your NOVIQ Student Account Credentials';
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2>Welcome to Vidyalayaone!</h2>
+      <h2>Welcome to NOVIQ!</h2>
       <p>Your student account has been created. Here are your login credentials:</p>
       <ul>
         <li><strong>Username:</strong> ${username}</li>

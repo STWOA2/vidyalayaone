@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { verifyOTPByUserId } from '../services/otpService';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { verifyOtpForPasswordResetSchema } from '../validations/validationSchemas';
 import { OtpPurpose } from '../generated/client';
 import { generateResetToken } from '../utils/jwt';
 import { fetchUserByUsernameAndContext } from '../utils/fetchUserBasedOnContext';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

@@ -1,4 +1,4 @@
-# VidyalayaOne UAE: Fees, Admissions and Parent Portal
+# NOVIQ UAE: Fees, Admissions and Parent Portal
 
 * **Author:** asifhameedn1
 * **Status:** Reviewed
@@ -8,7 +8,7 @@
 
 ## Overview
 
-VidyalayaOne is a pnpm monorepo with five Node.js / Express / Prisma
+NOVIQ is a pnpm monorepo with five Node.js / Express / Prisma
 microservices (auth, profile, school, attendance, payment), an API gateway, and
 two React frontends (school-frontend and platform-frontend). The codebase was
 built for Indian schools, is archived, and has never run in production.
@@ -25,7 +25,7 @@ its own PostgreSQL database, deployed on AWS in the UAE region (me-central-1).
 ## The Problem
 
 The school needs a system that handles fee collection, attendance, admissions
-and parent access on the day it opens. VidyalayaOne has the structural
+and parent access on the day it opens. NOVIQ has the structural
 skeleton — services, roles, students, classes, attendance — but cannot be used
 as-is for three reasons:
 
@@ -1058,7 +1058,7 @@ earlier one (e.g., item 32 depends on item 1 for event schemas).
   type and zod schemas for each event. Every service imports this package.
 
   Files to create:
-  * `packages/events/package.json` — name: `@vidyalayaone/events`, peer dep
+  * `packages/events/package.json` — name: `@noviq/events`, peer dep
     on `zod`
   * `packages/events/tsconfig.json`
   * `packages/events/src/index.ts` — re-exports
@@ -1178,7 +1178,7 @@ earlier one (e.g., item 32 depends on item 1 for event schemas).
   * After verifying the user's login JWT, strip all identity headers from
     the request (`x-user-*`, `x-school-id`, `x-context`, `x-subdomain`,
     `x-internal-request`).
-  * Mint a context token using `@vidyalayaone/context-token` and attach it
+  * Mint a context token using `@noviq/context-token` and attach it
     as a header (`x-context-token`) to the proxied request.
   * Set `schoolId` from the user's JWT claim (now included in the login
     token).
@@ -1897,8 +1897,8 @@ earlier one (e.g., item 32 depends on item 1 for event schemas).
 #### 82. `apps/payment-service/package.json` (Modify)
 
 * **Proposed Changes**: Add dependencies: `stripe`, `pg-boss`, `puppeteer`,
-  `@aws-sdk/client-s3`, `@vidyalayaone/events`, `@vidyalayaone/context-token`,
-  `@vidyalayaone/tenant-extension`. Move `razorpay` to an optional
+  `@aws-sdk/client-s3`, `@noviq/events`, `@noviq/context-token`,
+  `@noviq/tenant-extension`. Move `razorpay` to an optional
   dependency. The Razorpay gateway file imports the SDK but is loaded only
   when the config flag enables it.
 

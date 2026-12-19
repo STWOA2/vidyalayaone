@@ -2,7 +2,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } fr
 import config from '../config/config';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 class StorageService {
   private s3: S3Client;

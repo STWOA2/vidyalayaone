@@ -218,7 +218,7 @@ stream
 BT
 /F1 24 Tf
 50 750 Td
-(VIDYALAYA ONE SCHOOL) Tj
+(NOVIQ SCHOOL) Tj
 0 -30 Td
 /F1 16 Tf
 (Fee Payment Receipt) Tj
@@ -644,7 +644,7 @@ startxref
             <div className="space-y-6">
               {/* Receipt Header */}
               <div className="text-center border-b pb-4">
-                <h3 className="text-lg font-bold">Vidyalaya One School</h3>
+                <h3 className="text-lg font-bold">NOVIQ School</h3>
                 <p className="text-sm text-muted-foreground">Fee Payment Receipt</p>
                 <p className="text-sm font-mono">Receipt No: {selectedTransaction.receiptNumber}</p>
               </div>

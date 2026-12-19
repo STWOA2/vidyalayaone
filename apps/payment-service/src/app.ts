@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import config from './config/config';
 import paymentRoutes from './routes/paymentRoutes';
-import { errorHandler, notFound } from '@vidyalayaone/common-middleware';
+import { errorHandler, notFound } from '@noviq/common-middleware';
 import type { ErrorRequestHandler } from 'express';
 
 const app: Application = express();

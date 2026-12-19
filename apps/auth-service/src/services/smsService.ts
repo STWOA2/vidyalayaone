@@ -1,5 +1,5 @@
 import config from '../config/config';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 interface SmsProvider {
   sendOtpSMS(phone: string, otp: string): Promise<void>;

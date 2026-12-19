@@ -1,7 +1,7 @@
 {
-  "name": "@vidyalayaone/logger",
+  "name": "@noviq/logger",
   "version": "1.0.0",
-  "description": "Structured JSON logger for vidyalayaone services",
+  "description": "Structured JSON logger for noviq services",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -9,7 +9,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@vidyalayaone/tenant-extension": "workspace:*"
+    "@noviq/tenant-extension": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.4.2",

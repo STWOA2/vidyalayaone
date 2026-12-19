@@ -1,7 +1,7 @@
 import app from './app';
 import config from './config/config';
 import DatabaseService from './services/database';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const startServer = async (): Promise<void> => {
   try {

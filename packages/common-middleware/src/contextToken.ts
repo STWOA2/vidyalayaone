@@ -3,10 +3,10 @@ import {
   verifyContextToken,
   verifyServiceToken,
   importPublicKey,
-} from "@vidyalayaone/context-token";
-import type { ContextClaims } from "@vidyalayaone/context-token";
-import { runWithRequestContext } from "@vidyalayaone/tenant-extension";
-import { logger } from "@vidyalayaone/logger";
+} from "@noviq/context-token";
+import type { ContextClaims } from "@noviq/context-token";
+import { runWithRequestContext } from "@noviq/tenant-extension";
+import { logger } from "@noviq/logger";
 let cachedPublicKey: CryptoKey | null = null;
 let cacheExpiry = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;

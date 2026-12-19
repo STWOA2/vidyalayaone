@@ -5,8 +5,9 @@ import morgan from 'morgan';
 import config from './config/config';
 import authRoutes from './routes/authRoutes';
 import internalRoutes from './routes/internalRoutes';
-import { errorHandler, notFound, contextTokenMiddleware } from '@vidyalayaone/common-middleware';
-import { logger } from '@vidyalayaone/logger';
+import { authRequestContext } from './middleware/authTenantContext';
+import { errorHandler, notFound, contextTokenMiddleware } from '@noviq/common-middleware';
+import { logger } from '@noviq/logger';
 import type { ErrorRequestHandler } from 'express';
 
 const app: Application = express();
@@ -57,8 +58,9 @@ app.get('/health', (req: Request, res: Response) => {
   });
 });
 
-// Public auth routes (no context token needed)
-app.use(`${config.server.apiPrefix}/auth`, authRoutes);
+// Auth routes: protected ones carry a gateway context token (verified -> req.claims);
+// public ones (login, register, OTP...) get their tenant context from gateway headers.
+app.use(`${config.server.apiPrefix}/auth`, authRequestContext, authRoutes);
 
 // Internal routes (service-subject token verified by context token middleware)
 app.use(`${config.server.apiPrefix}/internal`, contextTokenMiddleware('auth-service'), internalRoutes);

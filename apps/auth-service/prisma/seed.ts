@@ -1,9 +1,24 @@
 import DatabaseService from '../src/services/database';
 import bcrypt from 'bcrypt';
 import config from '../src/config/config';
-import { PERMISSIONS } from '@vidyalayaone/common-utils';
+import { PERMISSIONS } from '@noviq/common-utils';
 
 const { prisma } = DatabaseService;
+
+// Platform users: schoolId = null, or school owners whose role is still a platform role (see
+// platformUserWhere in src/utils/fetchUserBasedOnContext.ts). Older seeds stored schoolId 'platform':
+// that is normalised to null, but an owner's real schoolId is kept so re-seeding never detaches them
+// from their school. (A compound-unique upsert cannot match a null schoolId, hence find + update.)
+async function upsertPlatformUser(username: string, data: Record<string, any>) {
+  const existing = await prisma.user.findFirst({
+    where: { username, OR: [{ schoolId: null }, { schoolId: 'platform' }, { role: { schoolId: 'platform' } }] },
+  });
+  if (!existing) return prisma.user.create({ data: { username, ...data, schoolId: null } });
+  return prisma.user.update({
+    where: { id: existing.id },
+    data: { ...data, ...(existing.schoolId === 'platform' && { schoolId: null }), updatedAt: new Date() },
+  });
+}
 
 async function main() {
   console.log('🌱 Starting auth database seeding...');
@@ -42,28 +57,13 @@ async function main() {
   const email = 'thakurabhijeetsingh79@gmail.com'
   const passwordHash = await bcrypt.hash(rawPassword, config.security.bcryptSaltRounds);
 
-  const user = await prisma.user.upsert({
-    where: { username },
-    update: {
-      passwordHash,
-      email,
-      isActive: true,
-      isEmailVerified: true,
-      emailVerifiedAt: new Date(),
-      roleId: platformRoleFinal.id,
-      schoolId: PLATFORM_SCHOOL_ID,
-      updatedAt: new Date(),
-    },
-    create: {
-      username,
-      passwordHash,
-      isActive: true,
-      isEmailVerified: true,
-      email,
-      emailVerifiedAt: new Date(),
-      roleId: platformRoleFinal.id,
-      schoolId: PLATFORM_SCHOOL_ID,
-    },
+  const user = await upsertPlatformUser(username, {
+    passwordHash,
+    email,
+    isActive: true,
+    isEmailVerified: true,
+    emailVerifiedAt: new Date(),
+    roleId: platformRoleFinal.id,
   });
 
   console.log('✅ Created or updated user:', user.username);
@@ -218,26 +218,13 @@ async function main() {
   const defaultEmail = 'thakurabhijeetsingh79@gmail.com';
   const defaultPasswordHash = await bcrypt.hash(defaultRawPassword, config.security.bcryptSaltRounds);
 
-  const defaultUser = await prisma.user.upsert({
-    where: { username: defaultUsername },
-    update: {
-      passwordHash: defaultPasswordHash,
-      email: defaultEmail,
-      isActive: true,
-      isEmailVerified: true,
-      emailVerifiedAt: new Date(),
-      roleId: defaultRoleFinal.id,
-      updatedAt: new Date(),
-    },
-    create: {
-      username: defaultUsername,
-      email: defaultEmail,
-      passwordHash: defaultPasswordHash,
-      isActive: true,
-      isEmailVerified: true,
-      emailVerifiedAt: new Date(),
-      roleId: defaultRoleFinal.id,
-    },
+  const defaultUser = await upsertPlatformUser(defaultUsername, {
+    passwordHash: defaultPasswordHash,
+    email: defaultEmail,
+    isActive: true,
+    isEmailVerified: true,
+    emailVerifiedAt: new Date(),
+    roleId: defaultRoleFinal.id,
   });
 
   console.log('✅ Created or updated default user:', defaultUser.username);

@@ -8,7 +8,7 @@
 
 ## Feature Spec Paraphrase
 
-The document proposes converting VidyalayaOne — an archived, never-deployed
+The document proposes converting NOVIQ — an archived, never-deployed
 pnpm monorepo of five Node.js/Express/Prisma microservices originally built for
 Indian schools — into a production management system for a new Abu Dhabi school.
 The work has four pillars: (1) build a complete fee-collection system from

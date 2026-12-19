@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalayaone/attendance-service",
+  "name": "@noviq/attendance-service",
   "version": "1.0.0",
   "description": "Attendance management service for students and teachers",
   "main": "dist/server.js",
@@ -25,11 +25,11 @@
   "packageManager": "pnpm@10.12.1",
   "dependencies": {
     "@prisma/client": "^6.10.1",
-    "@vidyalayaone/common-middleware": "workspace:*",
-    "@vidyalayaone/common-utils": "workspace:*",
-    "@vidyalayaone/context-token": "workspace:*",
-    "@vidyalayaone/logger": "workspace:*",
-    "@vidyalayaone/tenant-extension": "workspace:*",
+    "@noviq/common-middleware": "workspace:*",
+    "@noviq/common-utils": "workspace:*",
+    "@noviq/context-token": "workspace:*",
+    "@noviq/logger": "workspace:*",
+    "@noviq/tenant-extension": "workspace:*",
     "axios": "^1.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",

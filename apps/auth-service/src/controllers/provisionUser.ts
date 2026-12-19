@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { createAndSendOtpToPhone } from '../services/otpService';
 import { OtpPurpose } from '../generated/client';
-import { logger } from '@vidyalayaone/logger';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { logger } from '@noviq/logger';
+import { validateInput } from '@noviq/common-utils';
 import { z } from 'zod';
 
 const { prisma } = DatabaseService;

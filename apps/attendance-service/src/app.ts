@@ -2,7 +2,7 @@ import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import config from './config/config';
-import { errorHandler, notFound, contextTokenMiddleware } from '@vidyalayaone/common-middleware';
+import { errorHandler, notFound, contextTokenMiddleware } from '@noviq/common-middleware';
 import attendanceRoutes from './routes/attendanceRoutes';
 import type { ErrorRequestHandler } from 'express';
 

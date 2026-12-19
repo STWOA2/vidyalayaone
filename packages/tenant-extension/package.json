@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalayaone/tenant-extension",
+  "name": "@noviq/tenant-extension",
   "version": "1.0.0",
   "description": "Prisma extension for tenant isolation with AsyncLocalStorage",
   "main": "dist/index.js",

@@ -2,13 +2,13 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
-import { validateInput } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { loginSchema } from '../validations/validationSchemas';
 import { DeviceType } from '../generated/client';
 import config from '../config/config';
 import { fetchUserByUsernameAndContext } from '../utils/fetchUserBasedOnContext';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

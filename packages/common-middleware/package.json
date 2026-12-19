@@ -1,7 +1,7 @@
 {
-  "name": "@vidyalayaone/common-middleware",
+  "name": "@noviq/common-middleware",
   "version": "1.0.0",
-  "description": "Shared middleware utilities for vidyalayaone services",
+  "description": "Shared middleware utilities for noviq services",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -9,9 +9,9 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@vidyalayaone/context-token": "workspace:*",
-    "@vidyalayaone/logger": "workspace:*",
-    "@vidyalayaone/tenant-extension": "workspace:*",
+    "@noviq/context-token": "workspace:*",
+    "@noviq/logger": "workspace:*",
+    "@noviq/tenant-extension": "workspace:*",
     "express": "^5.1.0"
   },
   "devDependencies": {

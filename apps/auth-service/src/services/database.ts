@@ -1,6 +1,6 @@
 import { PrismaClient } from '../generated/client';
-import { tenantExtension } from '@vidyalayaone/tenant-extension';
-import { logger } from '@vidyalayaone/logger';
+import { tenantExtension } from '@noviq/tenant-extension';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
 
 function createExtendedClient() {

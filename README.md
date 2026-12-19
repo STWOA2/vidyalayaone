@@ -1,10 +1,10 @@
 > ⚠️ This project is archived and no longer actively maintained.
 > 
-> VidyalayaOne previously served 500+ real users across 2 schools in production.
+> NOVIQ previously served 500+ real users across 2 schools in production.
 > The codebase remains available for learning, reference, and architectural exploration.
 
 
-# VidyalayaOne
+# NOVIQ
 
 Easy-to-use school management system
 
@@ -25,7 +25,7 @@ Easy-to-use school management system
 
 ## 🏗 Architecture Overview
 
-VidyalayaOne follows a **microservices architecture** with a monorepo managed via **pnpm workspaces**.
+NOVIQ follows a **microservices architecture** with a monorepo managed via **pnpm workspaces**.
 
 ### Backend
 - **API Gateway:** Central entry point for all frontend requests  
@@ -114,6 +114,6 @@ For architectural discussions, reuse inquiries, or guidance, contact:
 
 ## 📄 License
 
-VidyalayaOne is open-source and available under the **MIT License**. See [LICENSE](LICENSE) for details.
+NOVIQ is open-source and available under the **MIT License**. See [LICENSE](LICENSE) for details.
 
 

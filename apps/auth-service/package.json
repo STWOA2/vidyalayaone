@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalayaone/auth-service",
+  "name": "@noviq/auth-service",
   "version": "1.0.0",
   "description": "",
   "main": "dist/server.js",
@@ -26,10 +26,10 @@
   "dependencies": {
     "@prisma/client": "^6.10.1",
     "@sendgrid/mail": "^8.1.5",
-    "@vidyalayaone/common-middleware": "workspace:*",
-    "@vidyalayaone/common-utils": "workspace:*",
-    "@vidyalayaone/logger": "workspace:*",
-    "@vidyalayaone/tenant-extension": "workspace:*",
+    "@noviq/common-middleware": "workspace:*",
+    "@noviq/common-utils": "workspace:*",
+    "@noviq/logger": "workspace:*",
+    "@noviq/tenant-extension": "workspace:*",
     "axios": "^1.10.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",

@@ -1,11 +1,11 @@
-# VidyalayaOne for UAE Schools: Fees, Admissions and Parent Portal on the Existing Microservices
+# NOVIQ for UAE Schools: Fees, Admissions and Parent Portal on the Existing Microservices
 
 * **Author:** asifhameedn1
 * **Date:** 2026-12-16
 
 ## Overview
 
-VidyalayaOne is an existing school management system. It is a pnpm monorepo
+NOVIQ is an existing school management system. It is a pnpm monorepo
 with five Node.js/Express/Prisma services (auth, profile, school, attendance,
 payment), an API gateway and React frontends. It is archived and was built for
 Indian schools. This brief turns it into the system a new school in the UAE

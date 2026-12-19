@@ -18,7 +18,7 @@ const PrivacyPolicy = () => {
               {/* Introduction */}
               <div className="mb-8 p-6 bg-muted/50 rounded-lg">
                 <p className="text-muted-foreground leading-relaxed">
-                  <strong>VidyalayaOne Technologies</strong> ("we," "our," or "us") values your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our website and platform at{" "}
+                  <strong>NOVIQ Technologies</strong> ("we," "our," or "us") values your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our website and platform at{" "}
                   <a href="https://vidyalayaone.com" className="text-primary hover:underline">
                     https://vidyalayaone.com
                   </a>{" "}
@@ -144,7 +144,7 @@ const PrivacyPolicy = () => {
                   If you have questions or concerns about this Privacy Policy:
                 </p>
                 <div className="bg-muted/50 p-6 rounded-lg">
-                  <p className="font-semibold text-foreground mb-2">VidyalayaOne Technologies</p>
+                  <p className="font-semibold text-foreground mb-2">NOVIQ Technologies</p>
                   <p className="text-muted-foreground mb-1">
                     C-318, Hall 1, IIT Kanpur, Kalyanpur, Kanpur, Uttar Pradesh, India – 208016
                   </p>

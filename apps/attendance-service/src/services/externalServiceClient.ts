@@ -1,6 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
 import config from '../config/config';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 import type { StudentInfo, ClassInfo, SectionInfo, TeacherInfo } from '../types';
 
 class ExternalServiceClient {

@@ -6,7 +6,7 @@ import config from './config/config';
 import schoolRoutes from './routes/schoolRoutes';
 import internalRoutes from './routes/internalRoutes';
 import { getSchoolBySubdomain } from './controllers/getSchoolBySubdomain';
-import { errorHandler, notFound, contextTokenMiddleware } from '@vidyalayaone/common-middleware';
+import { errorHandler, notFound, contextTokenMiddleware } from '@noviq/common-middleware';
 import type { ErrorRequestHandler } from 'express';
 
 const app: Application = express();

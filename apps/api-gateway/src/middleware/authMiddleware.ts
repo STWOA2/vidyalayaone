@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { mintContextToken, importPrivateKey } from '@vidyalayaone/context-token';
-import { logger } from '@vidyalayaone/logger';
+import { mintContextToken, importPrivateKey } from '@noviq/context-token';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
 
 const IDENTITY_HEADER_PREFIXES = ['x-user-', 'x-school-id', 'x-context', 'x-subdomain', 'x-internal-request'];
@@ -44,7 +44,6 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 
     stripIdentityHeaders(req);
 
-    const targetService = resolveTargetService(req.originalUrl);
     const privateKey = await getPrivateKey();
 
     const contextToken = await mintContextToken(
@@ -54,7 +53,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
         permissions: decoded.permissions || [],
         schoolId: decoded.schoolId || req.headers['x-school-id'] as string || '',
         requestId: req.headers['x-request-id'] as string || '',
-        aud: targetService,
+        aud: CONTEXT_TOKEN_AUDIENCE,
       },
       privateKey,
       { ttlSeconds: config.contextToken.ttlSeconds },
@@ -77,11 +76,16 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
   }
 }
 
-function resolveTargetService(url: string): string {
-  if (url.startsWith('/api/v1/auth')) return 'auth-service';
-  if (url.startsWith('/api/v1/school')) return 'school-service';
-  if (url.startsWith('/api/v1/profile')) return 'profile-service';
-  if (url.startsWith('/api/v1/attendance')) return 'attendance-service';
-  if (url.startsWith('/api/v1/payments')) return 'payment-service';
-  return 'unknown';
-}
+/**
+ * Audience of user context tokens: every backend service. Services forward the user's context token
+ * on service-to-service calls (e.g. auth -> school for my-school, school -> auth during school
+ * creation), so a token restricted to the first service would be rejected by the next one.
+ * The token stays signed, user-scoped and short-lived (CONTEXT_TOKEN_TTL_SECONDS).
+ */
+const CONTEXT_TOKEN_AUDIENCE = [
+  'auth-service',
+  'school-service',
+  'profile-service',
+  'attendance-service',
+  'payment-service',
+];

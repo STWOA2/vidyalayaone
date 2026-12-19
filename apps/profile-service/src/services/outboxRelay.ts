@@ -1,7 +1,7 @@
 import axios from 'axios';
 import config from '../config/config';
 import DatabaseService from './database';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 
 const BATCH_SIZE = 50;

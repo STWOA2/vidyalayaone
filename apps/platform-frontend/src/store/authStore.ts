@@ -21,8 +21,8 @@ interface AuthState {
 }
 
 // Local storage keys
-const ACCESS_TOKEN_KEY = 'vidyalaya_access_token';
-const REFRESH_TOKEN_KEY = 'vidyalaya_refresh_token';
+const ACCESS_TOKEN_KEY = 'noviq_access_token';
+const REFRESH_TOKEN_KEY = 'noviq_refresh_token';
 
 // Helper functions for localStorage management
 const setTokensInStorage = (accessToken: string, refreshToken: string) => {
@@ -70,8 +70,17 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       accessToken, 
       refreshToken, 
       isAuthenticated: true,
-      isInitialized: true 
+      isInitialized: true
     });
+    // The login response has no role permissions; load the full user (as initialize does)
+    // so permission-based UI such as the admin subjects link is right without a reload.
+    authAPI.getMe()
+      .then((response) => {
+        if (response.data.success && response.data.user && get().accessToken === accessToken) {
+          set({ user: response.data.user });
+        }
+      })
+      .catch(() => { /* keep the basic user from the login response */ });
   },
 
   logout: async () => {

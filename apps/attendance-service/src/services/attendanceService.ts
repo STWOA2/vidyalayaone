@@ -1,6 +1,6 @@
 import DatabaseService from './database';
 import type { AttendanceStatus as AttendanceStatusType } from '../validations/attendanceSchemas';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 

@@ -2,10 +2,10 @@ import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { createAndSendOtpToPhone, verifyOTPByUserId } from '../services/otpService';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { OtpPurpose, DeviceType } from '../generated/client';
 import config from '../config/config';
-import { logger } from '@vidyalayaone/logger';
+import { logger } from '@noviq/logger';
 import { z } from 'zod';
 
 const { prisma } = DatabaseService;

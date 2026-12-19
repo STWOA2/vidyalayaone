@@ -11,6 +11,8 @@ import { createGlobalSubjects } from '../controllers/createGlobalSubjects';
 import { createClassSubjects } from '../controllers/createClassSubjects';
 import { getSubjects } from '../controllers/getSubjects';
 import { getGlobalSubjects } from '../controllers/getGlobalSubjects';
+import { updateGlobalSubject } from '../controllers/updateGlobalSubject';
+import { deleteGlobalSubject } from '../controllers/deleteGlobalSubject';
 import { getSectionDetails } from '../controllers/getSectionDetails';
 import { getSectionStudents } from '../controllers/getSectionStudents';
 import { assignClassTeacher } from '../controllers/assignClassTeacher';
@@ -34,6 +36,8 @@ router.get('/classes-sections/:schoolId', getClassesAndSections);
 router.get('/subjects', getSubjects);
 router.get('/subjects/global', getGlobalSubjects);
 router.post('/subjects/global', createGlobalSubjects);
+router.put('/subjects/global/:subjectId', updateGlobalSubject);
+router.delete('/subjects/global/:subjectId', deleteGlobalSubject);
 router.post('/subjects', createClassSubjects);
 
 // Section detail routes

@@ -51,7 +51,7 @@ const Contact = () => {
     {
       icon: MessageSquare,
       title: "General Inquiries",
-      description: "Questions about VidyalayaOne features and pricing",
+      description: "Questions about NOVIQ features and pricing",
       contact: "hello@vidyalayaone.com",
       action: "Email Us"
     },
@@ -105,7 +105,7 @@ const Contact = () => {
             <span className="text-primary">Touch</span>
           </h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
-            Have questions about VidyalayaOne? We're here to help. Reach out to our team and we'll get back to you within 24 hours.
+            Have questions about NOVIQ? We're here to help. Reach out to our team and we'll get back to you within 24 hours.
           </p>
         </div>
       </section>

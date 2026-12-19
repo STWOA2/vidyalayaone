@@ -131,7 +131,7 @@ async function createGlobalSubjects() {
 
 // Main function to run all steps
 async function runProductionAutomation() {
-  console.log('🚀 === VIDYALAYAONE PRODUCTION AUTOMATION SCRIPT ===');
+  console.log('🚀 === NOVIQ PRODUCTION AUTOMATION SCRIPT ===');
   console.log(`🌐 Base URL: ${config.baseURL}`);
   console.log(`🏠 Host Header: ${config.host}`);
   console.log('============================================\n');

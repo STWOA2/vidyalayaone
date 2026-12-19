@@ -1,7 +1,7 @@
 {
-  "name": "@vidyalayaone/events",
+  "name": "@noviq/events",
   "version": "1.0.0",
-  "description": "Shared event envelope and zod schemas for vidyalayaone services",
+  "description": "Shared event envelope and zod schemas for noviq services",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

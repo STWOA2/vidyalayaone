@@ -26,6 +26,7 @@ import SchoolSetup from "./pages/setup/SchoolSetup";
 import ClassesSetup from "./pages/setup/ClassesSetup";
 import SectionsSetup from "./pages/setup/SectionsSetup";
 import SubjectsSetup from "./pages/setup/SubjectsSetup";
+import SubjectsAdmin from "./pages/admin/SubjectsAdmin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -96,7 +97,16 @@ const App = () => (
                   <ProtectedRoute>
                     <SubjectsSetup />
                   </ProtectedRoute>
-                } 
+                }
+              />
+              {/* Platform admin: global subject list (the page itself checks the permission) */}
+              <Route
+                path="/admin/subjects"
+                element={
+                  <ProtectedRoute>
+                    <SubjectsAdmin />
+                  </ProtectedRoute>
+                }
               />
               <Route path="/features" element={<Features />} />
               <Route path="/how-it-works" element={<HowItWorks />} />

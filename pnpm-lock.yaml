@@ -21,13 +21,13 @@ importers:
 
   apps/api-gateway:
     dependencies:
-      '@vidyalayaone/common-middleware':
+      '@noviq/common-middleware':
         specifier: workspace:*
         version: link:../../packages/common-middleware
-      '@vidyalayaone/context-token':
+      '@noviq/context-token':
         specifier: workspace:*
         version: link:../../packages/context-token
-      '@vidyalayaone/logger':
+      '@noviq/logger':
         specifier: workspace:*
         version: link:../../packages/logger
       axios:
@@ -97,24 +97,24 @@ importers:
 
   apps/attendance-service:
     dependencies:
+      '@noviq/common-middleware':
+        specifier: workspace:*
+        version: link:../../packages/common-middleware
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
+      '@noviq/context-token':
+        specifier: workspace:*
+        version: link:../../packages/context-token
+      '@noviq/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@noviq/tenant-extension':
+        specifier: workspace:*
+        version: link:../../packages/tenant-extension
       '@prisma/client':
         specifier: ^6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
-      '@vidyalayaone/common-middleware':
-        specifier: workspace:*
-        version: link:../../packages/common-middleware
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
-      '@vidyalayaone/context-token':
-        specifier: workspace:*
-        version: link:../../packages/context-token
-      '@vidyalayaone/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@vidyalayaone/tenant-extension':
-        specifier: workspace:*
-        version: link:../../packages/tenant-extension
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -176,24 +176,24 @@ importers:
 
   apps/auth-service:
     dependencies:
+      '@noviq/common-middleware':
+        specifier: workspace:*
+        version: link:../../packages/common-middleware
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
+      '@noviq/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@noviq/tenant-extension':
+        specifier: workspace:*
+        version: link:../../packages/tenant-extension
       '@prisma/client':
         specifier: ^6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
       '@sendgrid/mail':
         specifier: ^8.1.5
         version: 8.1.5
-      '@vidyalayaone/common-middleware':
-        specifier: workspace:*
-        version: link:../../packages/common-middleware
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
-      '@vidyalayaone/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@vidyalayaone/tenant-extension':
-        specifier: workspace:*
-        version: link:../../packages/tenant-extension
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -279,18 +279,18 @@ importers:
 
   apps/payment-service:
     dependencies:
+      '@noviq/common-middleware':
+        specifier: workspace:*
+        version: link:../../packages/common-middleware
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
+      '@noviq/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
       '@prisma/client':
         specifier: ^6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
-      '@vidyalayaone/common-middleware':
-        specifier: workspace:*
-        version: link:../../packages/common-middleware
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
-      '@vidyalayaone/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -590,24 +590,24 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.700.0
         version: 3.1192.0
+      '@noviq/common-middleware':
+        specifier: workspace:*
+        version: link:../../packages/common-middleware
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
+      '@noviq/context-token':
+        specifier: workspace:*
+        version: link:../../packages/context-token
+      '@noviq/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@noviq/tenant-extension':
+        specifier: workspace:*
+        version: link:../../packages/tenant-extension
       '@prisma/client':
         specifier: ^6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
-      '@vidyalayaone/common-middleware':
-        specifier: workspace:*
-        version: link:../../packages/common-middleware
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
-      '@vidyalayaone/context-token':
-        specifier: workspace:*
-        version: link:../../packages/context-token
-      '@vidyalayaone/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@vidyalayaone/tenant-extension':
-        specifier: workspace:*
-        version: link:../../packages/tenant-extension
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -684,6 +684,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.62.0(react@18.3.1))
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
       '@radix-ui/react-accordion':
         specifier: ^1.2.11
         version: 1.2.11(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -768,9 +771,6 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.83.0
         version: 5.84.1(react@18.3.1)
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -898,24 +898,24 @@ importers:
 
   apps/school-service:
     dependencies:
+      '@noviq/common-middleware':
+        specifier: workspace:*
+        version: link:../../packages/common-middleware
+      '@noviq/common-utils':
+        specifier: workspace:*
+        version: link:../../packages/common-utils
+      '@noviq/context-token':
+        specifier: workspace:*
+        version: link:../../packages/context-token
+      '@noviq/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@noviq/tenant-extension':
+        specifier: workspace:*
+        version: link:../../packages/tenant-extension
       '@prisma/client':
         specifier: ^6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
-      '@vidyalayaone/common-middleware':
-        specifier: workspace:*
-        version: link:../../packages/common-middleware
-      '@vidyalayaone/common-utils':
-        specifier: workspace:*
-        version: link:../../packages/common-utils
-      '@vidyalayaone/context-token':
-        specifier: workspace:*
-        version: link:../../packages/context-token
-      '@vidyalayaone/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@vidyalayaone/tenant-extension':
-        specifier: workspace:*
-        version: link:../../packages/tenant-extension
       axios:
         specifier: ^1.10.0
         version: 1.10.0
@@ -974,13 +974,13 @@ importers:
 
   packages/common-middleware:
     dependencies:
-      '@vidyalayaone/context-token':
+      '@noviq/context-token':
         specifier: workspace:*
         version: link:../context-token
-      '@vidyalayaone/logger':
+      '@noviq/logger':
         specifier: workspace:*
         version: link:../logger
-      '@vidyalayaone/tenant-extension':
+      '@noviq/tenant-extension':
         specifier: workspace:*
         version: link:../tenant-extension
       express:
@@ -999,7 +999,7 @@ importers:
 
   packages/common-utils:
     dependencies:
-      '@vidyalayaone/tenant-extension':
+      '@noviq/tenant-extension':
         specifier: workspace:*
         version: link:../tenant-extension
       express:
@@ -1043,7 +1043,7 @@ importers:
 
   packages/logger:
     dependencies:
-      '@vidyalayaone/tenant-extension':
+      '@noviq/tenant-extension':
         specifier: workspace:*
         version: link:../tenant-extension
     devDependencies:

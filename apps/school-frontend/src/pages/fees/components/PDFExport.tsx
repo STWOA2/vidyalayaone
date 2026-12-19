@@ -140,7 +140,7 @@ export const PDFExport: React.FC<PDFExportProps> = ({ onExport }) => {
       title: options.customTitle || reportTypes.find(r => r.value === options.reportType)?.label || 'Fee Report',
       generatedOn: new Date().toLocaleString('en-IN'),
       dateRange: `${new Date(options.dateRange.from).toLocaleDateString('en-IN')} - ${new Date(options.dateRange.to).toLocaleDateString('en-IN')}`,
-      schoolName: 'Vidyalaya One School',
+      schoolName: 'NOVIQ School',
       academicYear: '2024-25'
     };
 

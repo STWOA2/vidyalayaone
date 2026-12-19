@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser, validateInput } from '@vidyalayaone/common-utils';
+import { getSchoolContext, getUser, validateInput } from '@noviq/common-utils';
 import { updateAdminWithSchoolIdSchema } from '../validations/validationSchemas';
 
 const { prisma } = DatabaseService;

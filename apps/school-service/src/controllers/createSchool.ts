@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { validateInput } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
-import { logger } from '@vidyalayaone/logger';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
 import axios from 'axios';
 import { createSchoolSchema } from '../validations/validationSchemas';

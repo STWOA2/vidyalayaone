@@ -6,8 +6,8 @@ import config from './config/config';
 import profileRoutes from './routes/profileRoutes';
 import internalRoutes from './routes/internalRoutes';
 import { createStudentApplication } from './controllers/createStudentApplication';
-import { errorHandler, notFound, contextTokenMiddleware } from '@vidyalayaone/common-middleware';
-import { logger } from '@vidyalayaone/logger';
+import { errorHandler, notFound, contextTokenMiddleware } from '@noviq/common-middleware';
+import { logger } from '@noviq/logger';
 import type { ErrorRequestHandler } from 'express';
 
 const app: Application = express();

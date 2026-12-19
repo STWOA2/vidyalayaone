@@ -144,7 +144,7 @@ class PaymentHandler {
         key: this.razorpayKeyId,
         amount: order.amount,
         currency: order.currency,
-        name: 'VidyalayaOne',
+        name: 'NOVIQ',
         description: 'School Registration Payment',
         order_id: order.id,
         handler: async (response: any) => {

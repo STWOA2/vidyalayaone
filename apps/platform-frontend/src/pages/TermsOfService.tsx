@@ -14,7 +14,7 @@ const TermsOfService = () => {
                   <strong>Last Updated:</strong> 04/10/2025
                 </p>
                 <p className="text-lg font-medium text-primary mt-4">
-                  Welcome to VidyalayaOne!
+                  Welcome to NOVIQ!
                 </p>
               </div>
 
@@ -22,7 +22,7 @@ const TermsOfService = () => {
               <div className="mb-8 p-6 bg-muted/50 rounded-lg">
                 <p className="text-muted-foreground leading-relaxed">
                   These Terms of Service ("Terms") govern your use of the website and platform operated by{" "}
-                  <strong>VidyalayaOne Technologies</strong> ("we," "our," or "us"), accessible at{" "}
+                  <strong>NOVIQ Technologies</strong> ("we," "our," or "us"), accessible at{" "}
                   <a href="https://vidyalayaone.com" className="text-primary hover:underline">
                     https://vidyalayaone.com
                   </a>{" "}
@@ -63,7 +63,7 @@ const TermsOfService = () => {
                 <h2 className="text-2xl font-semibold text-foreground mb-4">3. User Content & Data Ownership</h2>
                 <ul className="space-y-2 text-muted-foreground">
                   <li>• Schools and their users retain <strong>full ownership of the data</strong> entered into the Service.</li>
-                  <li>• By using the Service, you grant VidyalayaOne Technologies a <strong>limited license</strong> to host, store, and display the data as necessary to provide the Service.</li>
+                  <li>• By using the Service, you grant NOVIQ Technologies a <strong>limited license</strong> to host, store, and display the data as necessary to provide the Service.</li>
                   <li>• We will not share your data with third parties except as needed to provide the Service (e.g., payment processing via Razorpay) or as required by law.</li>
                 </ul>
               </section>
@@ -112,7 +112,7 @@ const TermsOfService = () => {
                 <h2 className="text-2xl font-semibold text-foreground mb-4">8. Disclaimers & Limitation of Liability</h2>
                 <ul className="space-y-2 text-muted-foreground">
                   <li>• The Service is provided <strong>"as is" and "as available"</strong>.</li>
-                  <li>• VidyalayaOne Technologies does not guarantee that the Service will be free from errors, bugs, or downtime.</li>
+                  <li>• NOVIQ Technologies does not guarantee that the Service will be free from errors, bugs, or downtime.</li>
                   <li>• We are <strong>not liable for indirect, incidental, or consequential damages</strong> arising from your use of the Service.</li>
                   <li>• Schools are responsible for <strong>accuracy and legality of the data</strong> entered into the Service.</li>
                 </ul>
@@ -144,7 +144,7 @@ const TermsOfService = () => {
                   If you have questions or concerns about these Terms, contact us at:
                 </p>
                 <div className="bg-muted/50 p-6 rounded-lg">
-                  <p className="font-semibold text-foreground mb-2">VidyalayaOne Technologies</p>
+                  <p className="font-semibold text-foreground mb-2">NOVIQ Technologies</p>
                   <p className="text-muted-foreground mb-1">
                     C-318, Hall 1, IIT Kanpur, Kalyanpur, Kanpur, Uttar Pradesh, India – 208016
                   </p>
