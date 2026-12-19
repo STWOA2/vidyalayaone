@@ -75,8 +75,8 @@ const Footer = () => {
                 <p>India – 208016</p>
               </div>
               <div className="text-muted-foreground text-sm">
-                <a href="mailto:team@vidyalayaone.com" className="hover:text-primary transition-colors duration-300">
-                  team@vidyalayaone.com
+                <a href="mailto:zafriontech@gmail.com" className="hover:text-primary transition-colors duration-300">
+                  zafriontech@gmail.com
                 </a>
               </div>
             </div>

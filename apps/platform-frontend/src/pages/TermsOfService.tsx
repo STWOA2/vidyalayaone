@@ -50,8 +50,8 @@ const TermsOfService = () => {
                   <li>• You must provide accurate and complete information when creating an account.</li>
                   <li>• You are responsible for maintaining the <strong>security of your account</strong> and any activity that occurs under it.</li>
                   <li>• Notify us immediately at{" "}
-                    <a href="mailto:team@vidyalayaone.com" className="text-primary hover:underline">
-                      team@vidyalayaone.com
+                    <a href="mailto:zafriontech@gmail.com" className="text-primary hover:underline">
+                      zafriontech@gmail.com
                     </a>{" "}
                     if you suspect any unauthorized use of your account.
                   </li>
@@ -150,8 +150,8 @@ const TermsOfService = () => {
                   </p>
                   <p className="text-muted-foreground mb-1">
                     Email:{" "}
-                    <a href="mailto:team@vidyalayaone.com" className="text-primary hover:underline">
-                      team@vidyalayaone.com
+                    <a href="mailto:zafriontech@gmail.com" className="text-primary hover:underline">
+                      zafriontech@gmail.com
                     </a>
                   </p>
                   <p className="text-muted-foreground">

@@ -85,7 +85,7 @@ const Contact = () => {
     {
       icon: Mail,
       title: "Email",
-      details: "team@vidyalayaone.com"
+      details: "zafriontech@gmail.com"
     },
     {
       icon: Clock,

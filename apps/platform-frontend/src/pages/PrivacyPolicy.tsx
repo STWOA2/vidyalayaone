@@ -82,8 +82,8 @@ const PrivacyPolicy = () => {
                 <h2 className="text-2xl font-semibold text-foreground mb-4">4. Data Retention</h2>
                 <p className="text-muted-foreground">
                   We retain personal information <strong>indefinitely</strong> unless you request deletion. Users have the right to request deletion or export of their data by contacting{" "}
-                  <a href="mailto:team@vidyalayaone.com" className="text-primary hover:underline">
-                    team@vidyalayaone.com
+                  <a href="mailto:zafriontech@gmail.com" className="text-primary hover:underline">
+                    zafriontech@gmail.com
                   </a>.
                 </p>
               </section>
@@ -122,8 +122,8 @@ const PrivacyPolicy = () => {
                   <li>• Access their personal data.</li>
                   <li>• Request correction of inaccurate information.</li>
                   <li>• Request deletion of their data at any time by contacting{" "}
-                    <a href="mailto:team@vidyalayaone.com" className="text-primary hover:underline">
-                      team@vidyalayaone.com
+                    <a href="mailto:zafriontech@gmail.com" className="text-primary hover:underline">
+                      zafriontech@gmail.com
                     </a>.
                   </li>
                 </ul>
@@ -150,8 +150,8 @@ const PrivacyPolicy = () => {
                   </p>
                   <p className="text-muted-foreground mb-1">
                     Email:{" "}
-                    <a href="mailto:team@vidyalayaone.com" className="text-primary hover:underline">
-                      team@vidyalayaone.com
+                    <a href="mailto:zafriontech@gmail.com" className="text-primary hover:underline">
+                      zafriontech@gmail.com
                     </a>
                   </p>
                   <p className="text-muted-foreground">

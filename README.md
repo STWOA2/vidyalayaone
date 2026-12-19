@@ -80,7 +80,7 @@ This repository is archived and not accepting new feature development.
 The codebase is open-source under the MIT License — you are free to fork, adapt, and build upon it.
 
 For architectural discussions, reuse inquiries, or guidance, contact:
-📩 team@vidyalayaone.com
+📩 zafriontech@gmail.com
 
 ### Contributors
 
