@@ -11,7 +11,7 @@ const { prisma } = DatabaseService;
 const createUserForStudentSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters').max(50),
   email: z.string().email('Valid email is required'),
-  // Optional leading + (profile-service stores UAE numbers as +9715XXXXXXXX)
+  // Optional leading +: profile-service stores mobiles as +<country code><number>, e.g. +971501234567
   phone: z.string().regex(/^\+?\d{10,15}$/, 'Phone number must be 10 to 15 digits, optionally starting with +'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   // Names are not stored on the user; profile-service sends firstNameEn/lastNameEn

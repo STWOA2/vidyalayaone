@@ -1,7 +1,6 @@
 import { z } from 'zod';
+import { mobileSchema, optionalMobileSchema } from './phone';
 import {
-  uaeMobileSchema,
-  optionalUaeMobileSchema,
   emiratesIdSchema,
   optionalEmiratesIdSchema,
   optionalUaePhoneSchema,
@@ -18,7 +17,7 @@ const addressSchema = z.object({
 }).optional();
 
 const contactInfoSchema = z.object({
-  primaryPhone: uaeMobileSchema,
+  primaryPhone: mobileSchema,
   email: z.string().email('Valid email is required'),
 });
 
@@ -27,7 +26,7 @@ const guardianSchema = z.object({
   lastNameEn: z.string().min(1).max(100),
   firstNameAr: z.string().max(100).optional(),
   lastNameAr: z.string().max(100).optional(),
-  phone: optionalUaeMobileSchema,
+  phone: optionalMobileSchema,
   email: z.string().email().optional(),
   emiratesId: emiratesIdSchema,
   relation: z.string().min(1).max(50),
@@ -60,13 +59,13 @@ const detailFields = {
 const parentInfoFields = {
   ...detailFields,
   fatherName: z.string().min(1),
-  fatherPhone: optionalUaeMobileSchema,
+  fatherPhone: optionalMobileSchema,
   fatherEmiratesId: emiratesIdSchema,
   motherName: z.string().min(1),
-  motherPhone: optionalUaeMobileSchema,
+  motherPhone: optionalMobileSchema,
   motherEmiratesId: emiratesIdSchema,
   guardianName: z.string().optional(),
-  guardianPhone: optionalUaeMobileSchema,
+  guardianPhone: optionalMobileSchema,
   guardianEmiratesId: optionalEmiratesIdSchema,
   guardianRelation: z.string().optional(),
 };
@@ -231,7 +230,7 @@ export const createTeacherSchema = z.object({
   salary: z.number().positive().optional(),
   address: addressSchema,
   subjectIds: z.array(z.string().uuid()).optional(),
-  phoneNumber: uaeMobileSchema,
+  phoneNumber: mobileSchema,
   email: z.string().email(),
   documents: z.array(documentSchema).optional(),
 });

@@ -10,6 +10,8 @@ import {
   normalizeResidenceVisaNumber,
   UAE_PHONE_MESSAGE,
   RESIDENCE_VISA_MESSAGE,
+  cleanPhoneInput,
+  PHONE_INPUT_MAX_LENGTH,
 } from '@/utils/uae';
 
 export type ParentRole = 'father' | 'mother' | 'guardian';
@@ -126,7 +128,14 @@ export function ParentVisaEmploymentFields<T extends FieldValues>({ control, who
             <FormItem>
               <FormLabel>{label} Work Phone</FormLabel>
               <FormControl>
-                <Input placeholder="02 123 4567" inputMode="tel" {...field} value={field.value ?? ''} />
+                <Input
+                  placeholder="02 123 4567"
+                  inputMode="tel"
+                  maxLength={PHONE_INPUT_MAX_LENGTH}
+                  {...field}
+                  value={field.value ?? ''}
+                  onChange={(e) => field.onChange(cleanPhoneInput(e.target.value))}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

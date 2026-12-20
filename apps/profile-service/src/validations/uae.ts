@@ -33,13 +33,8 @@ export function normalizeEmiratesId(value: string): string | null {
 
 const blankToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
 
-// Accepts any of the written forms and stores +9715XXXXXXXX.
-export const uaeMobileSchema = z
-  .string({ error: 'Mobile number is required' })
-  .refine((v) => normalizeUaeMobile(v) !== null, 'Enter a valid UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567')
-  .transform((v) => normalizeUaeMobile(v)!);
-
-export const optionalUaeMobileSchema = z.preprocess(blankToUndefined, uaeMobileSchema.optional());
+// Mobile numbers (UAE and other countries) are checked in ./phone.ts; normalizeUaeMobile is still used for
+// UAE work phones below.
 
 // Accepts the ID with or without dashes and stores 784-YYYY-NNNNNNN-C.
 export const emiratesIdSchema = z

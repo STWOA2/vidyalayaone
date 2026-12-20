@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,6 +39,8 @@ import {
   isEmiratesId,
   EMIRATES_ID_MESSAGE,
 } from '@/utils/uae';
+import { isMobile, normalizeMobile, MOBILE_MESSAGE } from '@/utils/phone';
+import { MobileNumberInput } from '@/components/ui/mobile-number-input';
 
 // An old Indian category (General, OBC, ...) is shown as not set and left unchanged unless a new one is picked.
 import { STUDENT_CATEGORIES, isStudentCategory } from '@/utils/studentCategories';
@@ -87,6 +89,9 @@ const editStudentSchema = z.object({
 
 type EditStudentFormData = z.infer<typeof editStudentSchema>;
 
+const PHONE_FIELDS = ['phoneNumber', 'fatherPhone', 'motherPhone', 'guardianPhone'] as const;
+type PhoneField = (typeof PHONE_FIELDS)[number];
+
 const EditStudentPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -115,8 +120,25 @@ const EditStudentPage: React.FC = () => {
     fetchClassesAndSections(school.id, academicYear).catch(console.error);
   }, [school?.id, academicYear, fetchClassesAndSections]);
 
+  // Phone numbers as loaded: an unchanged one is accepted even if it is not valid (older records),
+  // a new or changed one must be a valid mobile for its country code (the profile service checks the same way)
+  const storedPhones = useRef<Partial<Record<PhoneField, string>>>({});
+  const schemaWithPhones = useMemo(
+    () =>
+      editStudentSchema.superRefine((data, ctx) => {
+        for (const key of PHONE_FIELDS) {
+          const value = data[key]?.trim();
+          if (value && value !== storedPhones.current[key] && !isMobile(value)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: MOBILE_MESSAGE });
+          }
+        }
+      }),
+    [],
+  );
+
   const form = useForm<EditStudentFormData>({
-    resolver: zodResolver(editStudentSchema as any),
+    resolver: zodResolver(schemaWithPhones as any),
+    mode: 'onTouched', // check each field when leaving it, not only on submit
     defaultValues: {
       firstName: '',
       lastName: '',
@@ -265,6 +287,13 @@ const EditStudentPage: React.FC = () => {
             setSelectedClassId(currentEnrollment.classId);
           }
           
+          storedPhones.current = {
+            phoneNumber: getContactPhone(fetchedStudent),
+            fatherPhone: father?.phone || '',
+            motherPhone: mother?.phone || '',
+            guardianPhone: guardian?.phone || '',
+          };
+
           // Update form values with fetched data
           form.reset({
             firstName: fetchedStudent.firstName || '',
@@ -808,7 +837,7 @@ const EditStudentPage: React.FC = () => {
                         <FormItem>
                           <FormLabel className="font-medium">Phone Number</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter phone number" />
+                            <MobileNumberInput {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -864,7 +893,7 @@ const EditStudentPage: React.FC = () => {
                           <FormItem>
                             <FormLabel className="font-medium">Phone</FormLabel>
                             <FormControl>
-                              <Input {...field} placeholder="Father's phone" />
+                              <MobileNumberInput {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -898,7 +927,7 @@ const EditStudentPage: React.FC = () => {
                           <FormItem>
                             <FormLabel className="font-medium">Phone</FormLabel>
                             <FormControl>
-                              <Input {...field} placeholder="Mother's phone" />
+                              <MobileNumberInput {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -932,7 +961,7 @@ const EditStudentPage: React.FC = () => {
                           <FormItem>
                             <FormLabel className="font-medium">Phone</FormLabel>
                             <FormControl>
-                              <Input {...field} placeholder="Guardian's phone" />
+                              <MobileNumberInput {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

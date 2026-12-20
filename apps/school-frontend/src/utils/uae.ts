@@ -38,6 +38,12 @@ export function formatEmiratesIdInput(value: string): string {
   return [d.slice(0, 3), d.slice(3, 7), d.slice(7, 14), d.slice(14)].filter(Boolean).join('-');
 }
 
+/** Phone boxes: keeps only digits, +, spaces and dashes, at most 16 characters (+971 50 123 4567). */
+export const PHONE_INPUT_MAX_LENGTH = 16;
+export function cleanPhoneInput(value: string): string {
+  return value.replace(/[^\d+\s-]/g, '').slice(0, PHONE_INPUT_MAX_LENGTH);
+}
+
 export const UAE_MOBILE_MESSAGE = 'Enter a valid UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567';
 export const EMIRATES_ID_MESSAGE = 'Enter a valid Emirates ID (784-YYYY-NNNNNNN-C)';
 
