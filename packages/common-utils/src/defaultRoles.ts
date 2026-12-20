@@ -59,13 +59,14 @@ export const DEFAULT_SCHOOL_ROLES: DefaultSchoolRole[] = [
   },
   {
     name: "PARENT",
-    description: "Parent: own children's profile, attendance and results; view and pay fees",
+    description: "Parent: own children's profile, attendance, results and timetable; view and pay fees",
     permissions: [
       PERMISSIONS.DASHBOARD.VIEW,
       PERMISSIONS.ME.VIEW,
       PERMISSIONS.STUDENT.VIEW_OWN,
       PERMISSIONS.ATTENDANCE.VIEW_OWN,
       PERMISSIONS.EXAM.VIEW_OWN_RESULTS,
+      PERMISSIONS.CLASS.VIEW_TIMETABLE,
       PERMISSIONS.ACADEMIC_CALENDAR.VIEW,
       PERMISSIONS.FEE.VIEW_OWN,
       PERMISSIONS.FEE.PAY,

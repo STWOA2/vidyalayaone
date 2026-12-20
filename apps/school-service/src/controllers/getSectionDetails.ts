@@ -87,6 +87,8 @@ export async function getSectionDetails(req: Request, res: Response): Promise<vo
             id: teacherResponse.data.teacher.id,
             firstNameEn: teacherResponse.data.teacher.firstNameEn,
             lastNameEn: teacherResponse.data.teacher.lastNameEn,
+            // Display name the section page shows
+            name: [teacherResponse.data.teacher.firstNameEn, teacherResponse.data.teacher.lastNameEn].filter(Boolean).join(' '),
             employeeId: teacherResponse.data.teacher.employeeId
           };
         } else {

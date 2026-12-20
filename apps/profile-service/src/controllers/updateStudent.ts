@@ -354,14 +354,18 @@ export const updateStudent = async (req: Request, res: Response) => {
           const schoolServiceResponse = await axios.get(
             `${config.services.school.url}/api/v1/school/internal/class/${enrollment.classId}`,
             {
-              timeout: config.services.school.timeout
+              timeout: config.services.school.timeout,
+              // School-service internal routes need the caller context token
+              headers: { "x-context-token": req.headers["x-context-token"] as string }
             }
           );
 
           const sectionResponse = await axios.get(
             `${config.services.school.url}/api/v1/school/internal/section/${enrollment.sectionId}`,
             {
-              timeout: config.services.school.timeout
+              timeout: config.services.school.timeout,
+              // School-service internal routes need the caller context token
+              headers: { "x-context-token": req.headers["x-context-token"] as string }
             }
           );
 

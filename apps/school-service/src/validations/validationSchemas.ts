@@ -271,3 +271,62 @@ export const updateFeeStructureSchema = z.object({
   ...feeStructureFields,
   academicYear: z.string().regex(/^\d{4}-\d{2}$/, 'Academic year must be in format YYYY-YY (e.g., 2026-27)'),
 });
+
+// Timetables: one weekly timetable per section. Saving replaces its periods and entries with the ones sent.
+export const TIMETABLE_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be HH:MM (24-hour)');
+
+const timetablePeriodSchema = z
+  .object({
+    id: z.string().trim().min(1).max(50),
+    label: z.string().trim().min(1, 'Period name is required').max(50, 'Period name too long'),
+    startTime: timeOfDay,
+    endTime: timeOfDay,
+    isBreak: z.boolean().default(false),
+  })
+  .refine((p) => p.startTime < p.endTime, { message: 'A period must end after it starts', path: ['endTime'] });
+
+const timetableEntrySchema = z.object({
+  day: z.enum(TIMETABLE_DAYS),
+  periodId: z.string().trim().min(1).max(50),
+  subjectId: z.string().uuid('Invalid subject ID').nullish(),
+  teacherId: z.string().uuid('Invalid teacher ID').nullish(),
+  room: z.string().trim().max(50, 'Room too long').nullish(),
+  note: z.string().trim().max(200, 'Note too long').nullish(),
+});
+
+export const saveTimetableSchema = z
+  .object({
+    workingDays: z.array(z.enum(TIMETABLE_DAYS)).min(1, 'Choose at least one working day'),
+    periods: z.array(timetablePeriodSchema).min(1, 'Add at least one period').max(20, 'At most 20 periods a day'),
+    entries: z.array(timetableEntrySchema).max(500),
+  })
+  .superRefine((data, ctx) => {
+    const ids = new Set<string>();
+    const sorted = [...data.periods].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    data.periods.forEach((p, i) => {
+      if (ids.has(p.id)) ctx.addIssue({ code: 'custom', path: ['periods', i, 'id'], message: 'Duplicate period' });
+      ids.add(p.id);
+    });
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i].startTime < sorted[i - 1].endTime) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['periods'],
+          message: `${sorted[i - 1].label} and ${sorted[i].label} overlap`,
+        });
+      }
+    }
+    const cells = new Set<string>();
+    data.entries.forEach((e, i) => {
+      if (!ids.has(e.periodId)) ctx.addIssue({ code: 'custom', path: ['entries', i, 'periodId'], message: 'Unknown period' });
+      if (!data.workingDays.includes(e.day)) {
+        ctx.addIssue({ code: 'custom', path: ['entries', i, 'day'], message: `${e.day} is not a working day` });
+      }
+      const key = `${e.day}:${e.periodId}`;
+      if (cells.has(key)) ctx.addIssue({ code: 'custom', path: ['entries', i], message: 'Two entries for the same period' });
+      cells.add(key);
+    });
+  });
+
+export type SaveTimetableInput = z.infer<typeof saveTimetableSchema>;

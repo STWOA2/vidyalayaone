@@ -55,12 +55,28 @@ const handleResponse = <T>(response: any): APIResponse<T> => {
   };
 };
 
+// A validation failure lists its issues ({ path, message }); name the fields instead of the generic message.
+// e.g. path ['parentInfo', 'fatherPhone'] -> 'Father Phone'
+const describeIssues = (issues: unknown): string | undefined => {
+  if (!Array.isArray(issues) || issues.length === 0) return undefined;
+  const label = (path: unknown) => {
+    const last = Array.isArray(path) ? [...path].reverse().find((p) => typeof p === 'string') : undefined;
+    if (!last) return '';
+    const words = String(last).replace(/En$/, '').replace(/Id$/, 'ID').replace(/([a-z])([A-Z])/g, '$1 $2');
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)}: `;
+  };
+  const shown = issues.slice(0, 3).map((i: any) => `${label(i?.path)}${i?.message ?? 'Invalid value'}`);
+  return issues.length > 3 ? `${shown.join('; ')} (and ${issues.length - 3} more)` : shown.join('; ');
+};
+
 // Helper function to handle API errors
 const handleError = (error: any): APIResponse => {
   if (error.response?.data) {
     return {
       success: false,
-      message: error.response.data.error?.message || error.response.data.message || 'An error occurred',
+      message:
+        describeIssues(error.response.data.error?.issues) ||
+        error.response.data.error?.message || error.response.data.message || 'An error occurred',
       errors: error.response.data.errors || [error.response.data.error || 'UNKNOWN_ERROR']
     };
   }
@@ -73,12 +89,23 @@ const handleError = (error: any): APIResponse => {
 };
 
 // The profile service returns firstNameEn / lastNameEn; the pages use firstName / lastName.
-function withTeacherNames<T extends { firstName?: string; lastName?: string; firstNameEn?: string; lastNameEn?: string }>(teacher: T): T {
+function withPersonNames<T extends { firstName?: string; lastName?: string; firstNameEn?: string; lastNameEn?: string }>(person: T): T {
   return {
-    ...teacher,
-    firstName: teacher.firstName ?? teacher.firstNameEn ?? '',
-    lastName: teacher.lastName ?? teacher.lastNameEn ?? '',
+    ...person,
+    firstName: person.firstName ?? person.firstNameEn ?? '',
+    lastName: person.lastName ?? person.lastNameEn ?? '',
   };
+}
+
+// A student with its parents/guardians (student.guardians[].guardian), names mapped the same way
+function withStudentNames<T extends { firstName?: string; lastName?: string; firstNameEn?: string; lastNameEn?: string; guardians?: any[] }>(student: T): T {
+  const mapped = withPersonNames(student);
+  if (Array.isArray(mapped.guardians)) {
+    mapped.guardians = mapped.guardians.map((link: any) =>
+      link?.guardian ? { ...link, guardian: withPersonNames(link.guardian) } : link,
+    );
+  }
+  return mapped;
 }
 
 export const api = {
@@ -243,7 +270,7 @@ export const api = {
       const url = `/profile/schools/teachers${queryString ? `?${queryString}` : ''}`;
       const response = await httpClient.get(url);
       const result = handleResponse<ProfileServiceTeachersResponse>(response);
-      if (result.data?.teachers) result.data.teachers = result.data.teachers.map(withTeacherNames);
+      if (result.data?.teachers) result.data.teachers = result.data.teachers.map(withPersonNames);
       return result;
     } catch (error) {
       return handleError(error);
@@ -255,7 +282,7 @@ export const api = {
     try {
       const response = await httpClient.get(`/profile/teachers/${id}`);
       const result = handleResponse<ProfileServiceTeacherDetail>(response);
-      if (result.data?.teacher) result.data.teacher = withTeacherNames(result.data.teacher);
+      if (result.data?.teacher) result.data.teacher = withPersonNames(result.data.teacher);
       return result;
     } catch (error) {
       return handleError(error);
@@ -274,7 +301,9 @@ export const api = {
       const queryString = queryParams.toString();
       const url = `/profile/schools/students${queryString ? `?${queryString}` : ''}`;
       const response = await httpClient.get(url);
-      return handleResponse(response);
+      const result = handleResponse<any>(response);
+      if (Array.isArray(result.data?.students)) result.data.students = result.data.students.map(withPersonNames);
+      return result;
     } catch (error) {
       return handleError(error);
     }
@@ -284,7 +313,9 @@ export const api = {
   getStudentById: async (id: string): Promise<APIResponse<{ student: ProfileServiceStudent }>> => {
     try {
       const response = await httpClient.get(`/profile/students/${id}`);
-      return handleResponse<{ student: ProfileServiceStudent }>(response);
+      const result = handleResponse<{ student: ProfileServiceStudent }>(response);
+      if (result.data?.student) result.data.student = withStudentNames(result.data.student);
+      return result;
     } catch (error) {
       return handleError(error);
     }
@@ -386,7 +417,9 @@ export const api = {
   getSectionStudents: async (schoolId: string, classId: string, sectionId: string): Promise<APIResponse> => {
     try {
       const response = await httpClient.get(`/school/${schoolId}/classes/${classId}/sections/${sectionId}/students`);
-      return handleResponse(response);
+      const result = handleResponse<any>(response);
+      if (Array.isArray(result.data?.students)) result.data.students = result.data.students.map(withPersonNames);
+      return result;
     } catch (error) {
       return handleError(error);
     }
@@ -576,7 +609,12 @@ export const api = {
   getStudentApplications: async (): Promise<APIResponse<StudentApplicationsResponse>> => {
     try {
       const response = await httpClient.get('/profile/schools/student-applications');
-      return handleResponse<StudentApplicationsResponse>(response);
+      const result = handleResponse<StudentApplicationsResponse>(response);
+      const lists = result.data as unknown as Record<string, unknown> | undefined;
+      for (const key of ['acceptedStudents', 'rejectedStudents', 'pendingStudents']) {
+        if (lists && Array.isArray(lists[key])) lists[key] = (lists[key] as any[]).map(withStudentNames);
+      }
+      return result;
     } catch (error) {
       return handleError(error);
     }
@@ -586,7 +624,9 @@ export const api = {
   getStudentApplication: async (id: string): Promise<APIResponse<{ student: ProfileServiceStudent }>> => {
     try {
       const response = await httpClient.get(`/profile/student-applications/${id}`);
-      return handleResponse<{ student: ProfileServiceStudent }>(response);
+      const result = handleResponse<{ student: ProfileServiceStudent }>(response);
+      if (result.data?.student) result.data.student = withStudentNames(result.data.student);
+      return result;
     } catch (error) {
       return handleError(error);
     }

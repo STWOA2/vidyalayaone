@@ -80,7 +80,9 @@ export async function getAllStudents(req: Request, res: Response) {
           `${config.services.school.url}/api/v1/school/internal/classes-sections/${schoolId}`,
           {
             params: { academicYear },
-            timeout: config.services.school.timeout
+            timeout: config.services.school.timeout,
+            // School-service internal routes need the caller context token
+            headers: { "x-context-token": req.headers["x-context-token"] as string }
           }
         );
 
@@ -210,7 +212,9 @@ export async function getAllStudents(req: Request, res: Response) {
         `${config.services.school.url}/api/v1/school/internal/classes-sections/${schoolId}`,
         {
           params: { academicYear },
-          timeout: config.services.school.timeout
+          timeout: config.services.school.timeout,
+          // School-service internal routes need the caller context token
+          headers: { "x-context-token": req.headers["x-context-token"] as string }
         }
       );
 

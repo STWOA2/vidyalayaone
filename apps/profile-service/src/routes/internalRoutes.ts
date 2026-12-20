@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { getTeacherDetails } from '../controllers/internal/getTeacherDetails';
+import { getMyStudents } from '../controllers/internal/getMyStudents';
 import DatabaseService from '../services/database';
 import { logger } from '@noviq/logger';
 
 const router: Router = Router();
 
 router.get('/teachers/:teacherId', getTeacherDetails);
+router.get('/me/students', getMyStudents);
 
 router.post('/events', async (req: Request, res: Response) => {
   try {
