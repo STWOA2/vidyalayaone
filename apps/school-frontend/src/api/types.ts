@@ -211,8 +211,10 @@ export interface ProfileServiceTeacher {
   id: string;
   userId: string;
   employeeId: string;
-  firstName: string;
+  firstName: string; // filled from firstNameEn by api.ts
   lastName: string;
+  firstNameEn?: string;
+  lastNameEn?: string;
   fullName: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   bloodGroup?: string;
@@ -283,6 +285,8 @@ export interface ProfileServiceTeacherDetail {
     schoolId: string;
     firstName: string;
     lastName: string;
+    firstNameEn?: string;
+    lastNameEn?: string;
     fullName: string;
     gender?: 'MALE' | 'FEMALE' | 'OTHER';
     bloodGroup?: string;
