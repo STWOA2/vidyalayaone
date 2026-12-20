@@ -40,6 +40,7 @@ import {
 import { getStudentById, deleteStudents } from '@/api/api';
 import type { ProfileServiceStudent, DeleteStudentsRequest, DeleteStudentsResponse } from '@/api/types';
 import toast from 'react-hot-toast';
+import { studentCategoryLabel } from '@/utils/studentCategories';
 
 // Mock student data according to the new JSON shape
 // This is now replaced by API call
@@ -279,20 +280,22 @@ const StudentDetailPage: React.FC = () => {
                       </TableRow>
                       <TableRow>
                         <TableCell className="font-medium">Religion</TableCell>
-                        <TableCell className="font-medium">{student.religion || 'N/A'}</TableCell>
+                        <TableCell className="font-medium">{student.metaData?.religion || student.religion || 'N/A'}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell className="font-medium">Category</TableCell>
-                        <TableCell className="font-medium">{student.category || 'N/A'}</TableCell>
+                        <TableCell className="font-medium">
+                          {studentCategoryLabel(student.metaData?.category) || studentCategoryLabel(student.category) || 'N/A'}
+                        </TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell className="font-medium">Blood Group</TableCell>
                         <TableCell className="font-medium">{student.bloodGroup || 'N/A'}</TableCell>
                       </TableRow>
-                      {/* <TableRow>
-                        <TableCell className="font-medium">Aadhaar Number</TableCell>
-                        <TableCell className="font-medium">N/A</TableCell>
-                      </TableRow> */}
+                      <TableRow>
+                        <TableCell className="font-medium">Emirates ID</TableCell>
+                        <TableCell className="font-medium">{student.emiratesId || 'N/A'}</TableCell>
+                      </TableRow>
                     </TableBody>
                   </Table>
                 </CardContent>

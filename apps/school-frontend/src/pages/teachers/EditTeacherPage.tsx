@@ -51,8 +51,6 @@ const updateTeacherSchema = z.object({
   bloodGroup: z.string().optional(),
   maritalStatus: z.enum(['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED']).optional(),
   dateOfBirth: z.string().optional(),
-  category: z.string().optional(),
-  religion: z.string().optional(),
   qualifications: z.string().optional(),
   experienceYears: z.number().min(0, 'Experience cannot be negative').max(50, 'Experience cannot exceed 50 years').optional(),
   joiningDate: z.string().optional(),
@@ -89,8 +87,6 @@ const EditTeacherPage: React.FC = () => {
       bloodGroup: '',
       maritalStatus: undefined,
       dateOfBirth: '',
-      category: '',
-      religion: '',
       qualifications: '',
       experienceYears: undefined,
       joiningDate: '',
@@ -145,8 +141,6 @@ const EditTeacherPage: React.FC = () => {
             bloodGroup: teacherData.bloodGroup || '',
             maritalStatus: teacherData.maritalStatus || undefined,
             dateOfBirth: convertToDateString(teacherData.dateOfBirth),
-            category: teacherData.category || '',
-            religion: teacherData.religion || '',
             qualifications: teacherData.qualifications || '',
             experienceYears: teacherData.experienceYears ? Number(teacherData.experienceYears) : undefined,
             joiningDate: convertToDateString(teacherData.joiningDate),
@@ -209,8 +203,6 @@ const EditTeacherPage: React.FC = () => {
         bloodGroup: data.bloodGroup || undefined,
         maritalStatus: data.maritalStatus,
         dateOfBirth: convertToDateTime(data.dateOfBirth),
-        category: data.category || undefined,
-        religion: data.religion || undefined,
         qualifications: data.qualifications || undefined,
         experienceYears: data.experienceYears,
         joiningDate: convertToDateTime(data.joiningDate),
@@ -429,35 +421,6 @@ const EditTeacherPage: React.FC = () => {
                             <SelectItem value="WIDOWED">Widowed</SelectItem>
                           </SelectContent>
                         </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., General, OBC, SC, ST" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="religion"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Religion (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter religion" {...field} />
-                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}

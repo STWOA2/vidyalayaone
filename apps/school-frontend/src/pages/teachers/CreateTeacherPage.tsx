@@ -44,7 +44,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { UAE_EMIRATES, isUaeMobile, normalizeUaeMobile, UAE_MOBILE_MESSAGE } from '@/utils/uae';
+import {
+  UAE_EMIRATES,
+} from '@/utils/uae';
+import { isMobile, normalizeMobile, MOBILE_MESSAGE } from '@/utils/phone';
+import { MobileNumberInput } from '@/components/ui/mobile-number-input';
 import { toast } from 'react-hot-toast';
 
 import { getSchoolSubjects, createTeacher } from '@/api/api';
@@ -55,14 +59,12 @@ const createTeacherSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   employeeId: z.string().min(3, 'Employee ID must be at least 3 characters'),
-  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isUaeMobile, UAE_MOBILE_MESSAGE),
+  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isMobile, MOBILE_MESSAGE),
   email: z.string().email('Please enter a valid email address'),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
   bloodGroup: z.string().optional(),
   maritalStatus: z.enum(['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED']).optional(),
   dateOfBirth: z.string().optional(),
-  category: z.string().optional(),
-  religion: z.string().optional(),
   qualifications: z.string().optional(),
   experienceYears: z.number().min(0, 'Experience cannot be negative').max(50, 'Experience cannot exceed 50 years').optional(),
   joiningDate: z.string().optional(),
@@ -87,6 +89,9 @@ const CreateTeacherPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CreateTeacherFormData>({
+    // The schema was not connected before, so nothing was checked in the browser
+    resolver: zodResolver(createTeacherSchema),
+    mode: 'onTouched', // check each field when leaving it, not only on submit
     defaultValues: {
       firstName: '',
       lastName: '',
@@ -97,8 +102,6 @@ const CreateTeacherPage: React.FC = () => {
       bloodGroup: '',
       maritalStatus: undefined,
       dateOfBirth: '',
-      category: '',
-      religion: '',
       qualifications: '',
       experienceYears: undefined,
       joiningDate: '',
@@ -152,14 +155,12 @@ const CreateTeacherPage: React.FC = () => {
         firstNameEn: data.firstName,
         lastNameEn: data.lastName,
         employeeId: data.employeeId,
-        phoneNumber: normalizeUaeMobile(data.phoneNumber)!,
+        phoneNumber: normalizeMobile(data.phoneNumber)!,
         email: data.email,
         gender: data.gender,
         bloodGroup: data.bloodGroup || undefined,
         maritalStatus: data.maritalStatus,
         dateOfBirth: convertToDateTime(data.dateOfBirth),
-        category: data.category || undefined,
-        religion: data.religion || undefined,
         qualifications: data.qualifications || undefined,
         experienceYears: data.experienceYears,
         joiningDate: convertToDateTime(data.joiningDate),
@@ -354,35 +355,6 @@ const CreateTeacherPage: React.FC = () => {
                     )}
                   />
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., General, OBC, SC, ST" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="religion"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Religion (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter religion" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
               </CardContent>
             </Card>
 
@@ -403,14 +375,10 @@ const CreateTeacherPage: React.FC = () => {
                       <FormItem>
                         <FormLabel>Mobile Number</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="050 123 4567" 
-                            {...field} 
-                            type="tel"
-                          />
+                          <MobileNumberInput {...field} />
                         </FormControl>
                         <FormDescription>
-                          UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567
+                          Pick the country code, then the mobile number
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

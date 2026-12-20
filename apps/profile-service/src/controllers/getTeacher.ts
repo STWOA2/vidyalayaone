@@ -81,7 +81,7 @@ export async function getTeacher(req: Request, res: Response) {
     if (teacher.subjectIds && teacher.subjectIds.length > 0) {
       try {
         const subjectsResponse = await axios.post(
-          `${config.services.school.url}/api/v1/internal/subjects/bulk`,
+          `${config.services.school.url}/api/v1/school/internal/subjects/bulk`,
           {
             subjectIds: teacher.subjectIds,
             schoolId: claims.schoolId

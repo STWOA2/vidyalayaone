@@ -56,14 +56,13 @@ import { createStudentApplication } from '@/api/api';
 import type { CreateStudentApplicationRequest } from '@/api/types';
 import {
   UAE_EMIRATES,
-  isUaeMobile,
   isEmiratesId,
-  normalizeUaeMobile,
   normalizeEmiratesId,
   formatEmiratesIdInput,
-  UAE_MOBILE_MESSAGE,
   EMIRATES_ID_MESSAGE,
 } from '@/utils/uae';
+import { isMobile, normalizeMobile, MOBILE_MESSAGE } from '@/utils/phone';
+import { MobileNumberInput } from '@/components/ui/mobile-number-input';
 import {
   ParentVisaEmploymentFields,
   VisaSponsorField,
@@ -73,7 +72,7 @@ import {
 
 const emiratesId = (label: string) =>
   z.string().min(1, `${label} Emirates ID is required`).refine(isEmiratesId, EMIRATES_ID_MESSAGE);
-const optionalUaeMobile = z.string().optional().refine((v) => !v || isUaeMobile(v), UAE_MOBILE_MESSAGE);
+const optionalMobile = z.string().optional().refine((v) => !v || isMobile(v), MOBILE_MESSAGE);
 
 // Form validation schema
 const publicApplicationSchema = z.object({
@@ -89,7 +88,7 @@ const publicApplicationSchema = z.object({
   
   // Contact Info
   email: z.string().email('Valid email is required'),
-  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isUaeMobile, UAE_MOBILE_MESSAGE),
+  phoneNumber: z.string().min(1, 'Mobile number is required').refine(isMobile, MOBILE_MESSAGE),
   
   // Address
   street: z.string().optional(),
@@ -100,13 +99,13 @@ const publicApplicationSchema = z.object({
   
   // Parent/Guardian Info
   fatherName: z.string().min(1, 'Father name is required'),
-  fatherPhone: optionalUaeMobile,
+  fatherPhone: optionalMobile,
   fatherEmiratesId: emiratesId("Father's"),
   motherName: z.string().min(1, 'Mother name is required'),
-  motherPhone: optionalUaeMobile,
+  motherPhone: optionalMobile,
   motherEmiratesId: emiratesId("Mother's"),
   guardianName: z.string().optional(),
-  guardianPhone: optionalUaeMobile,
+  guardianPhone: optionalMobile,
   guardianEmiratesId: z.string().optional().refine((v) => !v || isEmiratesId(v), EMIRATES_ID_MESSAGE),
   guardianRelation: z.string().optional(),
   
@@ -134,6 +133,7 @@ const PublicApplicationPage: React.FC = () => {
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 
   const form = useForm<PublicApplicationFormData>({
+    mode: 'onTouched', // check each field when leaving it, not only on submit
     resolver: zodResolver(publicApplicationSchema as any),
     defaultValues: {
       gender: 'MALE',
@@ -191,20 +191,20 @@ const PublicApplicationPage: React.FC = () => {
         
         // Contact info
         contactInfo: {
-          primaryPhone: normalizeUaeMobile(data.phoneNumber)!,
+          primaryPhone: normalizeMobile(data.phoneNumber)!,
           email: data.email,
         },
         
         // Parent/Guardian info
         parentInfo: {
           fatherName: data.fatherName,
-          fatherPhone: data.fatherPhone ? normalizeUaeMobile(data.fatherPhone)! : undefined,
+          fatherPhone: data.fatherPhone ? normalizeMobile(data.fatherPhone)! : undefined,
           fatherEmiratesId: data.fatherEmiratesId ? normalizeEmiratesId(data.fatherEmiratesId)! : undefined,
           motherName: data.motherName,
-          motherPhone: data.motherPhone ? normalizeUaeMobile(data.motherPhone)! : undefined,
+          motherPhone: data.motherPhone ? normalizeMobile(data.motherPhone)! : undefined,
           motherEmiratesId: data.motherEmiratesId ? normalizeEmiratesId(data.motherEmiratesId)! : undefined,
           guardianName: data.guardianName || undefined,
-          guardianPhone: data.guardianPhone ? normalizeUaeMobile(data.guardianPhone)! : undefined,
+          guardianPhone: data.guardianPhone ? normalizeMobile(data.guardianPhone)! : undefined,
           guardianEmiratesId: data.guardianEmiratesId ? normalizeEmiratesId(data.guardianEmiratesId)! : undefined,
           guardianRelation: data.guardianRelation,
           ...parentVisaEmploymentPayload(data as Record<string, string | undefined>),
@@ -511,10 +511,10 @@ const PublicApplicationPage: React.FC = () => {
                       <FormItem>
                         <FormLabel>Mobile Number *</FormLabel>
                         <FormControl>
-                          <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                          <MobileNumberInput {...field} />
                         </FormControl>
                         <FormDescription>
-                          UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567
+                          Pick the country code, then the mobile number
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -650,7 +650,7 @@ const PublicApplicationPage: React.FC = () => {
                         <FormItem>
                           <FormLabel>Father's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                            <MobileNumberInput {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -709,7 +709,7 @@ const PublicApplicationPage: React.FC = () => {
                         <FormItem>
                           <FormLabel>Mother's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                            <MobileNumberInput {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -768,7 +768,7 @@ const PublicApplicationPage: React.FC = () => {
                         <FormItem>
                           <FormLabel>Guardian's Mobile</FormLabel>
                           <FormControl>
-                            <Input placeholder="050 123 4567" inputMode="tel" {...field} />
+                            <MobileNumberInput {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

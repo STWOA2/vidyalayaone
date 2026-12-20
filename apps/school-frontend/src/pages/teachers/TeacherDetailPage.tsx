@@ -317,14 +317,6 @@ const TeacherDetailPage: React.FC = () => {
                     <TableCell className="font-medium">Marital Status</TableCell>
                     <TableCell className="font-medium">{teacher.maritalStatus || 'Not specified'}</TableCell>
                   </TableRow>
-                  <TableRow>
-                    <TableCell className="font-medium">Category</TableCell>
-                    <TableCell className="font-medium">{teacher.category || 'Not specified'}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="font-medium">Religion</TableCell>
-                    <TableCell className="font-medium">{teacher.religion || 'Not specified'}</TableCell>
-                  </TableRow>
                 </TableBody>
               </Table>
             </CardContent>

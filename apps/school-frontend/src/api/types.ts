@@ -58,13 +58,16 @@ export interface ProfileServiceDocument {
 }
 
 // Document API types
+// Document types the profile service accepts (its DocumentType enum)
+export type DocumentType =
+  | 'EMIRATES_ID' | 'PASSPORT' | 'VISA' | 'BIRTH_CERTIFICATE' | 'FAMILY_BOOK'
+  | 'MARK_SHEET' | 'TRANSFER_CERTIFICATE' | 'PREVIOUS_SCHOOL_REPORT' | 'EQUIVALENCY_CERTIFICATE'
+  | 'MEDICAL_CERTIFICATE' | 'VACCINATION_RECORD' | 'HEALTH_CHECKUP_REPORT'
+  | 'FEE_RECEIPT' | 'PHOTO' | 'SIGNATURE' | 'RESIDENCE_PROOF' | 'OTHER';
+
 export interface CreateDocumentRequest {
   name: string;
-  type: 'BIRTH_CERTIFICATE' | 'AADHAAR_CARD' | 'PAN_CARD' | 'PASSPORT' | 'VOTER_ID' | 'DRIVING_LICENSE' | 
-        'MARK_SHEET' | 'DEGREE_CERTIFICATE' | 'DIPLOMA_CERTIFICATE' | 'TRANSFER_CERTIFICATE' | 
-        'CHARACTER_CERTIFICATE' | 'EXPERIENCE_CERTIFICATE' | 'MEDICAL_CERTIFICATE' | 'VACCINATION_RECORD' | 
-        'HEALTH_CHECKUP_REPORT' | 'INCOME_CERTIFICATE' | 'FEE_RECEIPT' | 'SALARY_SLIP' | 'BANK_STATEMENT' | 
-        'PHOTO' | 'SIGNATURE' | 'CASTE_CERTIFICATE' | 'DOMICILE_CERTIFICATE' | 'RESIDENCE_PROOF' | 'OTHER';
+  type: DocumentType;
   url: string;
   description?: string;
   mimeType?: string;
@@ -74,11 +77,7 @@ export interface CreateDocumentRequest {
 
 export interface UploadDocumentRequest {
   name: string;
-  type: 'BIRTH_CERTIFICATE' | 'AADHAAR_CARD' | 'PAN_CARD' | 'PASSPORT' | 'VOTER_ID' | 'DRIVING_LICENSE' | 
-        'MARK_SHEET' | 'DEGREE_CERTIFICATE' | 'DIPLOMA_CERTIFICATE' | 'TRANSFER_CERTIFICATE' | 
-        'CHARACTER_CERTIFICATE' | 'EXPERIENCE_CERTIFICATE' | 'MEDICAL_CERTIFICATE' | 'VACCINATION_RECORD' | 
-        'HEALTH_CHECKUP_REPORT' | 'INCOME_CERTIFICATE' | 'FEE_RECEIPT' | 'SALARY_SLIP' | 'BANK_STATEMENT' | 
-        'PHOTO' | 'SIGNATURE' | 'CASTE_CERTIFICATE' | 'DOMICILE_CERTIFICATE' | 'RESIDENCE_PROOF' | 'OTHER';
+  type: DocumentType;
   description?: string;
   expiryDate?: string;
 }
@@ -128,6 +127,7 @@ export interface ProfileServiceStudent {
   schoolId: string;
   firstName: string;
   lastName: string;
+  emiratesId?: string | null;
   bloodGroup?: string;
   category?: string;
   religion?: string;
@@ -211,8 +211,10 @@ export interface ProfileServiceTeacher {
   id: string;
   userId: string;
   employeeId: string;
-  firstName: string;
+  firstName: string; // filled from firstNameEn by api.ts
   lastName: string;
+  firstNameEn?: string;
+  lastNameEn?: string;
   fullName: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   bloodGroup?: string;
@@ -283,6 +285,8 @@ export interface ProfileServiceTeacherDetail {
     schoolId: string;
     firstName: string;
     lastName: string;
+    firstNameEn?: string;
+    lastNameEn?: string;
     fullName: string;
     gender?: 'MALE' | 'FEMALE' | 'OTHER';
     bloodGroup?: string;

@@ -72,6 +72,15 @@ const handleError = (error: any): APIResponse => {
   };
 };
 
+// The profile service returns firstNameEn / lastNameEn; the pages use firstName / lastName.
+function withTeacherNames<T extends { firstName?: string; lastName?: string; firstNameEn?: string; lastNameEn?: string }>(teacher: T): T {
+  return {
+    ...teacher,
+    firstName: teacher.firstName ?? teacher.firstNameEn ?? '',
+    lastName: teacher.lastName ?? teacher.lastNameEn ?? '',
+  };
+}
+
 export const api = {
   // Authentication endpoints
   login: async (credentials: LoginRequest): Promise<APIResponse<AuthResponse>> => {
@@ -233,7 +242,9 @@ export const api = {
       const queryString = queryParams.toString();
       const url = `/profile/schools/teachers${queryString ? `?${queryString}` : ''}`;
       const response = await httpClient.get(url);
-      return handleResponse<ProfileServiceTeachersResponse>(response);
+      const result = handleResponse<ProfileServiceTeachersResponse>(response);
+      if (result.data?.teachers) result.data.teachers = result.data.teachers.map(withTeacherNames);
+      return result;
     } catch (error) {
       return handleError(error);
     }
@@ -243,7 +254,9 @@ export const api = {
   getTeacherById: async (id: string): Promise<APIResponse<ProfileServiceTeacherDetail>> => {
     try {
       const response = await httpClient.get(`/profile/teachers/${id}`);
-      return handleResponse<ProfileServiceTeacherDetail>(response);
+      const result = handleResponse<ProfileServiceTeacherDetail>(response);
+      if (result.data?.teacher) result.data.teacher = withTeacherNames(result.data.teacher);
+      return result;
     } catch (error) {
       return handleError(error);
     }

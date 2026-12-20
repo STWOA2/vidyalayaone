@@ -1,7 +1,8 @@
-import { normalizeEmiratesId, normalizeUaeMobile } from '../validations/uae';
+import { normalizeEmiratesId } from '../validations/uae';
+import { normalizeMobile, MOBILE_MESSAGE } from '../validations/phone';
 
 // Records saved before the UAE checks may hold an Indian phone number or no Emirates ID. On update, a value
-// that is the same as the stored one is kept as it is; only a new or changed value must be a valid UAE mobile
+// that is the same as the stored one is kept as it is; only a new or changed value must be a valid mobile (UAE or another listed country)
 // or Emirates ID (and is stored in its standard form).
 
 export interface FieldIssue {
@@ -9,7 +10,6 @@ export interface FieldIssue {
   message: string;
 }
 
-const MOBILE_MESSAGE = 'Enter a valid UAE mobile number, e.g. +971 50 123 4567 or 050 123 4567';
 const EMIRATES_ID_MESSAGE = 'Enter a valid Emirates ID (784-YYYY-NNNNNNN-C)';
 
 const compact = (v: string) => v.replace(/[\s()-]/g, '');
@@ -30,7 +30,7 @@ export function checkChangedValue(
   if (sent === undefined || sent === null || sent.trim() === '') return undefined;
   if (stored && compact(sent) === compact(stored)) return stored;
 
-  const normalized = kind === 'mobile' ? normalizeUaeMobile(sent) : normalizeEmiratesId(sent);
+  const normalized = kind === 'mobile' ? normalizeMobile(sent) : normalizeEmiratesId(sent);
   if (normalized === null) {
     issues.push({ path, message: kind === 'mobile' ? MOBILE_MESSAGE : EMIRATES_ID_MESSAGE });
     return undefined;

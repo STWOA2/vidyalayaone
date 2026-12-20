@@ -12,6 +12,10 @@ import type { ErrorRequestHandler } from 'express';
 
 const app: Application = express();
 
+// Requests come through the api-gateway, which sets X-Forwarded-For to the client's IP. Trusting that one
+// hop makes req.ip the client's address, so the rate limits count per user instead of all users together.
+app.set('trust proxy', 1);
+
 // Security middleware
 app.use(helmet());
 

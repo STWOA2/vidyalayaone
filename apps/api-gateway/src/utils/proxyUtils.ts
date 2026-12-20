@@ -17,6 +17,12 @@ export function createServiceProxy(service: ServiceConfig) {
           proxyReq.setHeader('X-Context-Token', req.headers['x-context-token']);
         }
 
+        // The client's IP (req.ip honours the gateway's own trust proxy setting). Replaces any
+        // X-Forwarded-For the client sent, so services can rate-limit per user rather than per gateway.
+        if (req.ip) {
+          proxyReq.setHeader('X-Forwarded-For', req.ip);
+        }
+
         // Forward request ID
         if (req.requestId) {
           proxyReq.setHeader('X-Request-ID', req.requestId);
