@@ -1,5 +1,5 @@
 ---
-name: "🧾 VidyalayaOne Issue"
+name: "🧾 NOVIQ Issue"
 about: "Create a new bug report, feature request, or enhancement"
 title: "[scope]: short summary"
 labels: []

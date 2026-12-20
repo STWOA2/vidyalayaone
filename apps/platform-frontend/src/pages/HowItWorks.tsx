@@ -44,7 +44,7 @@ const HowItWorks = () => {
     },
     {
       question: "What happens during the Free Trial period?",
-      answer: "You get full access to all VidyalayaOne features for 30 days. You can add students, manage classes, communicate with parents, and explore all administrative tools."
+      answer: "You get full access to all NOVIQ features for 30 days. You can add students, manage classes, communicate with parents, and explore all administrative tools."
     },
     {
       question: "Is my school data secure?",
@@ -52,7 +52,7 @@ const HowItWorks = () => {
     },
     {
       question: "Do you provide training and support?",
-      answer: "Yes, we offer comprehensive onboarding support, video tutorials, and ongoing customer support to help you make the most of VidyalayaOne."
+      answer: "Yes, we offer comprehensive onboarding support, video tutorials, and ongoing customer support to help you make the most of NOVIQ."
     },
     {
       question: "What if I need to migrate data from our current system?",
@@ -66,7 +66,7 @@ const HowItWorks = () => {
       <section className="py-32 px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center space-y-8">
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
-            <span className="text-foreground">How VidyalayaOne</span>
+            <span className="text-foreground">How NOVIQ</span>
             <br />
             <span className="text-primary">Works</span>
           </h1>
@@ -127,7 +127,7 @@ const HowItWorks = () => {
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-6">Ready to Get Started?</h2>
           <p className="text-muted-foreground mb-8">
-            Join hundreds of schools already using VidyalayaOne to streamline their operations.
+            Join hundreds of schools already using NOVIQ to streamline their operations.
           </p>
           <Button asChild size="lg" className="w-full sm:w-auto bg-foreground hover:bg-foreground/90 text-background font-medium shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
             <Link to="/register">

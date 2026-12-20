@@ -1,14 +1,13 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
 export async function getSchoolDetailed(req: Request, res: Response): Promise<void> {
   try {
     const { schoolId } = req.params;
-    const userData = getUser(req);
 
     if (!schoolId) {
       res.status(400).json({
@@ -19,7 +18,7 @@ export async function getSchoolDetailed(req: Request, res: Response): Promise<vo
       return;
     }
 
-    if (!await hasPermission(PERMISSIONS.SCHOOL.GET, userData)) {
+    if (!hasPermission(PERMISSIONS.SCHOOL.GET)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view school details' },
@@ -28,20 +27,15 @@ export async function getSchoolDetailed(req: Request, res: Response): Promise<vo
       return;
     }
 
-    // Get school with all related data
     const school = await prisma.school.findUnique({
-      where: { 
-        id: schoolId,
-      },
+      where: { id: schoolId },
       include: {
         classes: {
           include: {
             sections: true,
             subjects: true,
           },
-          orderBy: {
-            name: 'asc'
-          }
+          orderBy: { name: 'asc' }
         }
       }
     });
@@ -55,22 +49,19 @@ export async function getSchoolDetailed(req: Request, res: Response): Promise<vo
       return;
     }
 
-    // Calculate totals
     const totalSections = school.classes.reduce((total, cls) => total + cls.sections.length, 0);
     const totalSubjects = school.classes.reduce((total, cls) => total + cls.subjects.length, 0);
 
-    // Calculate setup progress
     const hasClasses = school.classes.length > 0;
     const hasSections = totalSections > 0;
     const hasSubjects = totalSubjects > 0;
-    
-    // Get plan info from metadata
+
     const metaData = school.metaData as any || {};
     const plan = metaData.plan;
     const hasPayment = plan && plan.type && plan.type !== 'trial';
 
     const setupProgress = {
-      schoolCreated: true, // School exists
+      schoolCreated: true,
       classesAdded: hasClasses,
       sectionsAdded: hasSections,
       subjectsAdded: hasSubjects,
@@ -130,14 +121,12 @@ export async function getSchoolDetailed(req: Request, res: Response): Promise<vo
       },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('Get detailed school error:', error);
+    logger.error('Get detailed school error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Failed to fetch detailed school information' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

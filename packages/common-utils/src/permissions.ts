@@ -1,9 +1,12 @@
+import { getRequestContext } from "@noviq/tenant-extension";
+
 export const PERMISSIONS = {
   STUDENT: {
     CREATE: "student.create",
     UPDATE: "student.update",
     DELETE: "student.delete",
     VIEW: "student.view",
+    VIEW_OWN: "student.view_own",
     VIEW_DETAILS: "student.view_details",
     MANAGE_ENROLLMENT: "student.manage_enrollment",
   },
@@ -39,6 +42,8 @@ export const PERMISSIONS = {
     UPDATE: "subject.update",
     DELETE: "subject.delete",
     ASSIGN_TEACHER: "subject.assign_teacher",
+    // Create/edit/delete the global subject list shared by all schools (platform admins only)
+    MANAGE_GLOBAL: "subject.manage_global",
   },
   ATTENDANCE: {
     VIEW: "attendance.view",
@@ -78,8 +83,11 @@ export const PERMISSIONS = {
     UPDATE: "fee.update",
     DELETE: "fee.delete",
     COLLECT: "fee.collect",
+    PAY: "fee.pay",
     VIEW_REPORTS: "fee.view_reports",
     VIEW_OWN: "fee.view_own",
+    // Platform admin: manage fee structures of any school
+    MANAGE_ALL_SCHOOLS: "fee.manage_all_schools",
   },
   COMMUNICATION: {
     SEND_ANNOUNCEMENT: "communication.send_announcement",
@@ -110,6 +118,7 @@ export const PERMISSIONS = {
     UPDATE: "school.update",
     APPROVE: "school.approve",
     MANAGE_SETTINGS: "school.manage_settings",
+    MANAGE_PLAN: "school.manage_plan",
     VIEW_ANALYTICS: "school.view_analytics",
   },
   PLATFORM: {
@@ -130,12 +139,21 @@ export const ALL_PERMISSIONS = Object.values(PERMISSIONS).reduce((acc, permissio
   return [...acc, ...Object.values(permissionGroup)];
 }, [] as string[]);
 
-export async function hasPermission(
+export function hasPermission(
   permission: string,
-  user: any
-): Promise<boolean> {
-  if (!user) return false;
-  const permissions: string[] = user.permissions || [];
+  userOrPermissions?: { permissions?: string[] } | string[],
+): boolean {
+  if (!userOrPermissions) {
+    try {
+      const ctx = getRequestContext();
+      return ctx.permissions?.includes(permission) ?? false;
+    } catch {
+      return false;
+    }
+  }
+  const permissions: string[] = Array.isArray(userOrPermissions)
+    ? userOrPermissions
+    : userOrPermissions.permissions || [];
   return permissions.includes(permission);
 }
 

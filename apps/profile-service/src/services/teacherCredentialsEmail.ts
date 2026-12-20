@@ -1,7 +1,7 @@
 import axios from 'axios';
 import config from '../config/config';
 
-export async function sendTeacherCredentialsEmail(email: string, username: string, password: string) {
+export async function sendTeacherCredentialsEmail(email: string, username: string, password: string, contextToken?: string) {
   // Call the auth-service endpoint to send the email
   await axios.post(
     `${config.services.auth.url}/api/v1/internal/send-teacher-credentials-email`,
@@ -15,6 +15,8 @@ export async function sendTeacherCredentialsEmail(email: string, username: strin
       headers: {
         'Content-Type': 'application/json',
         'X-Internal-Request': 'true',
+        // auth-service internal routes require the caller's context token
+        ...(contextToken && { 'x-context-token': contextToken }),
       },
     }
   );

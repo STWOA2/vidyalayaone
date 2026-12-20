@@ -80,6 +80,7 @@ export const PERMISSIONS = {
     COLLECT: "fee.collect",
     VIEW_REPORTS: "fee.view_reports",
     VIEW_OWN: "fee.view_own",
+    MANAGE_ALL_SCHOOLS: "fee.manage_all_schools",
   },
   COMMUNICATION: {
     SEND_ANNOUNCEMENT: "communication.send_announcement",

@@ -11,7 +11,7 @@ const config = {
   host: 'vidyalayaone.com',
   users: {
     defaultUser: { username: 'first_user', password: 'password123' },
-    platformAdmin: { username: 'abhijeetst22', password: 'avngr___stark' }
+    platformAdmin: { username: 'zafrion', password: 'FiNpfBVdzHcFun!7' }
   }
 };
 
@@ -73,14 +73,14 @@ async function loginUsers() {
     console.log('✅ first_user logged in successfully');
 
     // Login with platform admin
-    console.log('\n📱 Logging in abhijeetst22...');
+    console.log('\n📱 Logging in zafrion...');
     const adminResponse = await makeRequest(
       'POST',
       '/api/v1/auth/login',
       config.users.platformAdmin
     );
     tokens.platformAdmin = adminResponse.data.accessToken;
-    console.log('✅ abhijeetst22 logged in successfully');
+    console.log('✅ zafrion logged in successfully');
 
     console.log('\n🎉 Both users logged in successfully!');
   } catch (error) {
@@ -515,7 +515,7 @@ async function createStudents() {
 
 // Main function to run all steps
 async function runAutomation() {
-  console.log('🚀 === VIDYALAYAONE BACKEND AUTOMATION SCRIPT ===');
+  console.log('🚀 === NOVIQ BACKEND AUTOMATION SCRIPT ===');
   console.log(`🌐 Base URL: ${config.baseURL}`);
   console.log(`🏠 Host Header: ${config.host}`);
   console.log('============================================\n');

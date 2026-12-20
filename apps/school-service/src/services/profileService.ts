@@ -1,14 +1,16 @@
 import axios from 'axios';
 import config from '../config/config';
+import { logger } from '@noviq/logger';
 
 interface TeacherDetailsResponse {
   success: boolean;
   data?: {
     teacher: {
       id: string;
-      firstName: string;
-      lastName: string;
-      fullName: string;
+      firstNameEn: string;
+      lastNameEn: string;
+      firstNameAr?: string;
+      lastNameAr?: string;
       employeeId: string;
       schoolId: string;
       gender?: string;
@@ -32,30 +34,27 @@ export class ProfileService {
     this.timeout = config.services.profile.timeout;
   }
 
-  /**
-   * Get teacher details from profile service
-   */
-  async getTeacherDetails(teacherId: string): Promise<TeacherDetailsResponse> {
+  async getTeacherDetails(teacherId: string, contextToken?: string): Promise<TeacherDetailsResponse> {
     try {
-      console.log(`Fetching teacher details for ID: ${teacherId} from profile service`);
-      
+      logger.debug('Fetching teacher details from profile service', { teacherId });
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (contextToken) {
+        headers['x-context-token'] = contextToken;
+      }
+
       const response = await axios.get(
         `${this.baseUrl}/api/v1/internal/teachers/${teacherId}`,
-        {
-          timeout: this.timeout,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Internal-Request': 'true', // Mark as internal service request
-          },
-        }
+        { timeout: this.timeout, headers },
       );
 
       return response.data;
     } catch (error) {
-      console.error('❌ Failed to fetch teacher details from profile service:', error);
-      
+      logger.error('Failed to fetch teacher details from profile service', { teacherId, error });
+
       if (axios.isAxiosError(error)) {
-        // Return structured error response
         return {
           success: false,
           error: {
@@ -67,9 +66,7 @@ export class ProfileService {
 
       return {
         success: false,
-        error: {
-          message: 'Internal error while fetching teacher details',
-        },
+        error: { message: 'Internal error while fetching teacher details' },
         timestamp: new Date().toISOString(),
       };
     }

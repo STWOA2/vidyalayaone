@@ -1,6 +1,5 @@
 import type { StudentAttendance } from '../generated/client';
 
-// API Response types
 export interface ApiResponse<T = any> {
   success: boolean;
   message: string;
@@ -30,7 +29,6 @@ export interface PaginatedResponse<T> {
   };
 }
 
-// Attendance specific types
 export interface AttendanceRecordWithStudent extends StudentAttendance {
   student?: {
     id: string;
@@ -66,6 +64,7 @@ export interface AttendanceExportData {
     totalRecords: number;
   };
 }
+
 export interface AttendanceSummary {
   totalDays: number;
   presentDays: number;
@@ -104,15 +103,6 @@ export interface TeacherAttendanceFilters extends AttendanceFilters {
   teacherId?: string;
 }
 
-// External service types (references to other services)
-export interface Student {
-  id: string;
-  firstName: string;
-  lastName: string;
-  admissionNumber: string;
-  schoolId: string;
-}
-
 export interface StudentInfo {
   id: string;
   name: string;
@@ -122,27 +112,7 @@ export interface StudentInfo {
   schoolId: string;
 }
 
-export interface Teacher {
-  id: string;
-  firstName: string;
-  lastName: string;
-  employeeId: string;
-  schoolId: string;
-}
-
 export interface TeacherInfo {
-  id: string;
-  name: string;
-  schoolId: string;
-}
-
-export interface School {
-  id: string;
-  name: string;
-  subdomain: string;
-}
-
-export interface Class {
   id: string;
   name: string;
   schoolId: string;
@@ -155,12 +125,6 @@ export interface ClassInfo {
   sections: SectionInfo[];
 }
 
-export interface Section {
-  id: string;
-  name: string;
-  classId: string;
-}
-
 export interface SectionInfo {
   id: string;
   name: string;
@@ -168,19 +132,4 @@ export interface SectionInfo {
   studentCount: number;
 }
 
-// Auth types
-export interface AuthenticatedUser {
-  id: string;
-  schoolId: string;
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
-  permissions: string[];
-}
-
-// Request extension for auth
-declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthenticatedUser;
-    }
-  }
-}
+export {};

@@ -1,15 +1,31 @@
-// import { PrismaClient } from '@prisma/client';
 import { PrismaClient } from '../generated/client';
+import { tenantExtension } from '@noviq/tenant-extension';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
+
+function createExtendedClient() {
+  const base = new PrismaClient({
+    log: config.server.nodeEnv === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  });
+
+  return base.$extends(
+    tenantExtension({
+      scoped: ['Class', 'FeeStructure'],
+      // FeeStructureItem has no schoolId: it is only reached through its (scoped) FeeStructure.
+      global: ['School', 'Subject', 'FeeStructureItem'],
+      entityScoped: ['Section'],
+    }),
+  );
+}
+
+export type ExtendedPrismaClient = ReturnType<typeof createExtendedClient>;
 
 class DatabaseService {
   private static instance: DatabaseService;
-  public prisma: PrismaClient;
+  public prisma: ExtendedPrismaClient;
 
   private constructor() {
-    this.prisma = new PrismaClient({
-      log: config.server.nodeEnv === 'development' ? ['query', 'error', 'warn'] : ['error'],
-    });
+    this.prisma = createExtendedClient();
   }
 
   public static getInstance(): DatabaseService {
@@ -21,30 +37,30 @@ class DatabaseService {
 
   public async connect(): Promise<void> {
     try {
-      await this.prisma.$connect();
-      console.log('✅ School Database connected successfully');
+      await (this.prisma as any).$connect();
+      logger.info('School database connected');
     } catch (error) {
-      console.error('❌ School Database connection failed:', error);
+      logger.error('School database connection failed', { error });
       throw error;
     }
   }
 
   public async disconnect(): Promise<void> {
     try {
-      await this.prisma.$disconnect();
-      console.log('✅ School Database disconnected successfully');
+      await (this.prisma as any).$disconnect();
+      logger.info('School database disconnected');
     } catch (error) {
-      console.error('❌ School Database disconnection failed:', error);
+      logger.error('School database disconnection failed', { error });
       throw error;
     }
   }
 
   public async healthCheck(): Promise<boolean> {
     try {
-      await this.prisma.$queryRaw`SELECT 1`;
+      await (this.prisma as any).$queryRaw`SELECT 1`;
       return true;
     } catch (error) {
-      console.error('❌ School Database health check failed:', error);
+      logger.error('School database health check failed', { error });
       return false;
     }
   }

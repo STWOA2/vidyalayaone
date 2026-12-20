@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
+import DatabaseService from '../services/database';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -16,17 +17,10 @@ export async function getClassByIdInternal(req: Request, res: Response): Promise
       return;
     }
 
-    // Get class with its sections
     const classData = await prisma.class.findUnique({
-      where: {
-        id: classId
-      },
+      where: { id: classId },
       include: {
-        sections: {
-          orderBy: {
-            name: 'asc'
-          }
-        }
+        sections: { orderBy: { name: 'asc' } }
       }
     });
 
@@ -59,10 +53,8 @@ export async function getClassByIdInternal(req: Request, res: Response): Promise
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error fetching class by ID:', error);
-    
+    logger.error('Error fetching class by ID (internal)', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching class' },

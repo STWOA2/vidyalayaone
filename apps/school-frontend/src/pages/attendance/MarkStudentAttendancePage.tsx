@@ -39,6 +39,7 @@ import { Input } from '@/components/ui/input';
 import toast from 'react-hot-toast';
 import { api } from '@/api/api';
 import { useAuthStore } from '@/store/authStore';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Types
 type AttendanceStatus = 'present' | 'absent' | 'late';
@@ -181,7 +182,7 @@ const MarkStudentAttendancePage: React.FC = () => {
   const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [selectedAcademicYear] = useState<string>('2025-26');
+  const selectedAcademicYear = useAcademicYear();
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   
   // Attendance checking state

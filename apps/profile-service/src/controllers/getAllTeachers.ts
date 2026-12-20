@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import axios from 'axios';
 import config from '../config/config';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -19,29 +19,24 @@ interface SubjectDetailMap {
 
 export async function getAllTeachers(req: Request, res: Response) {
   try {
-    const { 
-      category = 'all',
+    const {
+      nationality = 'all',
       gender = 'all',
       maritalStatus = 'all',
       hasSubjects = 'all'
     } = req.query;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Validate school ID parameter
-    if (!schoolId) {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'School ID is required' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Validate query parameters
-    if (typeof category !== 'string' || typeof gender !== 'string' || 
+    if (typeof nationality !== 'string' || typeof gender !== 'string' ||
         typeof maritalStatus !== 'string' || typeof hasSubjects !== 'string') {
       res.status(400).json({
         success: false,
@@ -51,18 +46,7 @@ export async function getAllTeachers(req: Request, res: Response) {
       return;
     }
 
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Teacher access is only allowed in school context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check permissions
-    if (!hasPermission(PERMISSIONS.TEACHER.VIEW, user)) {
+    if (!hasPermission(PERMISSIONS.TEACHER.VIEW)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to view teachers' },
@@ -71,14 +55,12 @@ export async function getAllTeachers(req: Request, res: Response) {
       return;
     }
 
-    // Build where clause for filtering
     const whereClause: any = {
-      schoolId
+      schoolId: claims.schoolId
     };
 
-    // Apply filters
-    if (category !== 'all') {
-      whereClause.category = category;
+    if (nationality !== 'all') {
+      whereClause.nationality = nationality;
     }
 
     if (gender !== 'all') {
@@ -102,12 +84,11 @@ export async function getAllTeachers(req: Request, res: Response) {
       ];
     }
 
-    // Fetch teachers from database
     const teachers = await prisma.teacher.findMany({
       where: whereClause,
       orderBy: [
-        { firstName: 'asc' },
-        { lastName: 'asc' }
+        { firstNameEn: 'asc' },
+        { lastNameEn: 'asc' }
       ],
       include: {
         documents: {
@@ -121,14 +102,12 @@ export async function getAllTeachers(req: Request, res: Response) {
       }
     });
 
-    // Get all unique subject IDs from all teachers
     const allSubjectIds = Array.from(
       new Set(
         teachers.flatMap(teacher => teacher.subjectIds || [])
       )
     );
 
-    // Fetch subject details from school service if there are subjects
     let subjectDetailsMap: SubjectDetailMap = {};
     if (allSubjectIds.length > 0) {
       try {
@@ -136,16 +115,16 @@ export async function getAllTeachers(req: Request, res: Response) {
           `${config.services.school.url}/api/v1/internal/subjects/bulk`,
           {
             subjectIds: allSubjectIds,
-            schoolId
+            schoolId: claims.schoolId
           },
           {
             timeout: config.services.school.timeout,
             headers: {
-              'X-Internal-Request': 'true'
+              'x-context-token': req.headers['x-context-token'] as string
             }
           }
         );
-        
+
         if (subjectsResponse.data?.success) {
           const subjects = subjectsResponse.data.data.subjects;
           subjectDetailsMap = subjects.reduce((map: SubjectDetailMap, subject: SubjectDetail) => {
@@ -154,13 +133,10 @@ export async function getAllTeachers(req: Request, res: Response) {
           }, {});
         }
       } catch (error) {
-        console.warn('⚠️ Failed to fetch subject details from school service:', error);
-        
-        // Continue without subject details
+        logger.warn('Failed to fetch subject details from school service', { error });
       }
     }
 
-    // Transform teachers data with subject details
     const teachersWithDetails = teachers.map(teacher => {
       const subjects = (teacher.subjectIds || []).map(subjectId => {
         const subjectDetail = subjectDetailsMap[subjectId];
@@ -179,15 +155,16 @@ export async function getAllTeachers(req: Request, res: Response) {
         id: teacher.id,
         userId: teacher.userId,
         employeeId: teacher.employeeId,
-        firstName: teacher.firstName,
-        lastName: teacher.lastName,
-        fullName: `${teacher.firstName} ${teacher.lastName}`,
+        firstNameEn: teacher.firstNameEn,
+        lastNameEn: teacher.lastNameEn,
+        firstNameAr: teacher.firstNameAr,
+        lastNameAr: teacher.lastNameAr,
+        fullName: `${teacher.firstNameEn} ${teacher.lastNameEn}`,
         gender: teacher.gender,
         bloodGroup: teacher.bloodGroup,
         maritalStatus: teacher.maritalStatus,
         dateOfBirth: teacher.dateOfBirth,
-        category: teacher.category,
-        religion: teacher.religion,
+        nationality: teacher.nationality,
         qualifications: teacher.qualifications,
         experienceYears: teacher.experienceYears,
         joiningDate: teacher.joiningDate,
@@ -202,7 +179,6 @@ export async function getAllTeachers(req: Request, res: Response) {
       };
     });
 
-    // Calculate summary statistics
     const summary = {
       totalTeachers: teachersWithDetails.length,
       genderDistribution: {
@@ -236,7 +212,7 @@ export async function getAllTeachers(req: Request, res: Response) {
         teachers: teachersWithDetails,
         summary,
         filters: {
-          category,
+          nationality,
           gender,
           maritalStatus,
           hasSubjects
@@ -247,9 +223,8 @@ export async function getAllTeachers(req: Request, res: Response) {
     });
 
   } catch (error: any) {
-    console.error('Error fetching teachers:', error);
+    logger.error('Failed to fetch teachers', { error });
 
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       res.status(400).json({
         success: false,

@@ -1,7 +1,7 @@
 {
-  "name": "@vidyalayaone/api-gateway",
+  "name": "@noviq/api-gateway",
   "version": "1.0.0",
-  "description": "API Gateway for Vidyalayaone microservices",
+  "description": "API Gateway for NOVIQ microservices",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only --clear --watch src --require tsconfig-paths/register src/server.ts",
@@ -22,8 +22,9 @@
   "license": "ISC",
   "packageManager": "pnpm@10.12.1",
   "dependencies": {
-    "@vidyalayaone/logger": "workspace:*",
-    "@vidyalayaone/common-middleware": "workspace:*",
+    "@noviq/logger": "workspace:*",
+    "@noviq/common-middleware": "workspace:*",
+    "@noviq/context-token": "workspace:*",
     "axios": "^1.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",

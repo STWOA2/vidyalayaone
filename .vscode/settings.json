@@ -1,0 +1,8 @@
+{
+  "chat.agentSkillsLocations": {
+    ".egm-plugin/skills": true
+  },
+  "chat.agentFilesLocations": {
+    ".egm-plugin/agents": true
+  }
+}

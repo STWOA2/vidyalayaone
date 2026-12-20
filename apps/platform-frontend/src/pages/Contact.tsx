@@ -51,7 +51,7 @@ const Contact = () => {
     {
       icon: MessageSquare,
       title: "General Inquiries",
-      description: "Questions about VidyalayaOne features and pricing",
+      description: "Questions about NOVIQ features and pricing",
       contact: "hello@vidyalayaone.com",
       action: "Email Us"
     },
@@ -75,7 +75,7 @@ const Contact = () => {
     {
       icon: MapPin,
       title: "Address",
-      details: "Hall 1 IIT Kanpur, Kalyanpur, Kanpur Nagar, Uttar Pradesh-208016, India"
+      details: "Office 305, Al Mansoori Building, Baniyas East, Abu Dhabi, United Arab Emirates – P.O. Box 31245"
     },
     {
       icon: Phone,
@@ -85,7 +85,7 @@ const Contact = () => {
     {
       icon: Mail,
       title: "Email",
-      details: "team@vidyalayaone.com"
+      details: "zafriontech@gmail.com"
     },
     {
       icon: Clock,
@@ -105,7 +105,7 @@ const Contact = () => {
             <span className="text-primary">Touch</span>
           </h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
-            Have questions about VidyalayaOne? We're here to help. Reach out to our team and we'll get back to you within 24 hours.
+            Have questions about NOVIQ? We're here to help. Reach out to our team and we'll get back to you within 24 hours.
           </p>
         </div>
       </section>

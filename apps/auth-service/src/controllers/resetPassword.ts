@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { resetPasswordSchema } from '../validations/validationSchemas';
-import { verify } from 'jsonwebtoken';
+import { verifyResetToken } from '../utils/jwt';
 import config from '../config/config';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -15,10 +16,9 @@ export async function resetPassword(req: Request, res: Response) {
 
     const { resetToken, newPassword } = validation.data;
 
-    // Verify reset_token and payload
-    let payload: any;
+    let payload: { userId: string; type: string };
     try {
-      payload = verify(resetToken, config.jwt.accessSecret) as any;
+      payload = verifyResetToken(resetToken);
     } catch (err) {
       res.status(401).json({
         success: false,
@@ -28,16 +28,6 @@ export async function resetPassword(req: Request, res: Response) {
       return;
     }
 
-    if (payload.type !== 'reset-password' || payload.userId === undefined) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'Invalid reset token' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Fetch user
     const user = await prisma.user.findUnique({ where: { id: payload.userId } });
     if (!user) {
       res.status(404).json({
@@ -48,8 +38,7 @@ export async function resetPassword(req: Request, res: Response) {
       return;
     }
 
-    // Update password
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, config.security.bcryptSaltRounds);
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -63,14 +52,12 @@ export async function resetPassword(req: Request, res: Response) {
       message: 'Password reset successfully.',
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error) {
-    console.error('Reset password error:', error);
+    logger.error('Reset password error', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Password reset failed' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

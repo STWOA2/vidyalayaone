@@ -62,7 +62,7 @@ FROM build AS prune
 WORKDIR /app
 
 # Run pnpm deploy to get only prod deps for auth-service
-RUN pnpm deploy --filter=@vidyalayaone/auth-service --prod --legacy /prod/auth-service
+RUN pnpm deploy --filter=@noviq/auth-service --prod --legacy /prod/auth-service
 
 # =============================================================================
 # Production stage - minimal runtime image

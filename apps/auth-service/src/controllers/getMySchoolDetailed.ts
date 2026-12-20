@@ -1,135 +1,46 @@
 import { Request, Response } from 'express';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import config from '../config/config';
 import axios from 'axios';
 import DatabaseService from '../services/database';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
-interface SchoolDetailedResponse {
-  success: boolean;
-  data?: {
-    school: {
-      id: string;
-      name: string;
-      subdomain: string;
-      address: any;
-      level: string;
-      board: string | null;
-      schoolCode: string | null;
-      phoneNumbers: string[];
-      email: string | null;
-      principalName: string | null;
-      establishedYear: number | null;
-      language: string | null;
-      isActive: boolean;
-      metaData: any;
-      fullUrl: string;
-      createdAt: string;
-      updatedAt: string;
-    };
-    classes: Array<{
-      id: string;
-      name: string;
-      academicYear: string;
-      sections: Array<{
-        id: string;
-        name: string;
-        classTeacherId: string | null;
-        metaData: any;
-        createdAt: string;
-        updatedAt: string;
-      }>;
-      subjects: Array<{
-        id: string;
-        name: string;
-        code: string;
-        description: string | null;
-        metaData: any;
-        createdAt: string;
-        updatedAt: string;
-      }>;
-      metaData: any;
-      createdAt: string;
-      updatedAt: string;
-    }>;
-    totalSections: number;
-    totalSubjects: number;
-    setupProgress: {
-      schoolCreated: boolean;
-      classesAdded: boolean;
-      sectionsAdded: boolean;
-      subjectsAdded: boolean;
-      paymentCompleted: boolean;
-    };
-  };
-  error?: any;
-}
-
 export async function getMySchoolDetailed(req: Request, res: Response): Promise<void> {
   try {
-    const { context } = getSchoolContext(req);
-    const userData = getUser(req);
-    const userId = userData?.id;
-
-    if (!userId) {
+    const claims = req.claims;
+    if (!claims) {
       res.status(401).json({
         success: false,
-        error: { 
-          message: 'Authentication required',
-          code: 'UNAUTHORIZED'
-        },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // This endpoint should only be used in platform context
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { 
-          message: 'This endpoint is only available in platform context',
-          code: 'INVALID_CONTEXT'
-        },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Get user from database to get the schoolId
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: claims.sub },
       select: { schoolId: true }
     });
 
-    const userSchoolId = user?.schoolId;
-
-    if (!userSchoolId) {
+    if (!user?.schoolId) {
       res.status(404).json({
         success: false,
-        error: {
-          message: 'No school associated with this user',
-          code: 'SCHOOL_NOT_FOUND'
-        },
+        error: { message: 'No school associated with this user' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
     try {
-      // Make internal call to school service for detailed data
-      const schoolResponse = await axios.get<SchoolDetailedResponse>(
-        `${config.services.school.url}/api/v1/school/get-detailed/${userSchoolId}`,
+      const ctxToken = req.headers['x-context-token'] as string;
+      const schoolResponse = await axios.get(
+        `${config.services.school.url}/api/v1/school/get-detailed/${user.schoolId}`,
         {
           timeout: config.services.school.timeout,
           headers: {
             'Content-Type': 'application/json',
-            'X-Internal-Call': 'true',
-            'x-user-id': userData.id,
-            'x-user-role-id': userData.roleId,
-            'x-user-role-name': userData.roleName,
-            'x-user-permissions': JSON.stringify(userData.permissions)
+            ...(ctxToken ? { 'x-context-token': ctxToken } : {}),
           }
         }
       );
@@ -137,58 +48,24 @@ export async function getMySchoolDetailed(req: Request, res: Response): Promise<
       if (!schoolResponse.data.success || !schoolResponse.data.data) {
         res.status(404).json({
           success: false,
-          error: {
-            message: 'School detailed data not found',
-            code: 'SCHOOL_NOT_FOUND'
-          },
+          error: { message: 'School detailed data not found' },
           timestamp: new Date().toISOString()
         });
         return;
       }
 
-      const detailedData = schoolResponse.data.data;
-
-      // Format response for frontend
       res.status(200).json({
         success: true,
-        data: {
-          school: {
-            id: detailedData.school.id,
-            name: detailedData.school.name,
-            subdomain: detailedData.school.subdomain,
-            address: detailedData.school.address,
-            level: detailedData.school.level,
-            board: detailedData.school.board,
-            schoolCode: detailedData.school.schoolCode,
-            phoneNumbers: detailedData.school.phoneNumbers,
-            email: detailedData.school.email,
-            principalName: detailedData.school.principalName,
-            establishedYear: detailedData.school.establishedYear,
-            language: detailedData.school.language,
-            isActive: detailedData.school.isActive,
-            metaData: detailedData.school.metaData,
-            fullUrl: detailedData.school.fullUrl,
-            createdAt: detailedData.school.createdAt,
-            updatedAt: detailedData.school.updatedAt,
-          },
-          classes: detailedData.classes,
-          totalSections: detailedData.totalSections,
-          totalSubjects: detailedData.totalSubjects,
-          setupProgress: detailedData.setupProgress
-        },
+        data: schoolResponse.data.data,
         timestamp: new Date().toISOString()
       });
-
     } catch (schoolServiceError: any) {
-      console.error('[AUTH SERVICE] Error calling school service for detailed data:', schoolServiceError);
-      
+      logger.error('Error calling school service for detailed data', { error: schoolServiceError.message });
+
       if (schoolServiceError.response?.status === 404) {
         res.status(404).json({
           success: false,
-          error: {
-            message: 'School not found',
-            code: 'SCHOOL_NOT_FOUND'
-          },
+          error: { message: 'School not found' },
           timestamp: new Date().toISOString()
         });
         return;
@@ -196,25 +73,16 @@ export async function getMySchoolDetailed(req: Request, res: Response): Promise<
 
       res.status(500).json({
         success: false,
-        error: {
-          message: 'Failed to retrieve detailed school information',
-          code: 'SCHOOL_SERVICE_ERROR'
-        },
+        error: { message: 'Failed to retrieve detailed school information' },
         timestamp: new Date().toISOString()
       });
-      return;
     }
-
   } catch (error) {
-    console.error('[AUTH SERVICE] Error in getMySchoolDetailed:', error);
+    logger.error('Error in getMySchoolDetailed', { error });
     res.status(500).json({
       success: false,
-      error: {
-        message: 'Internal server error',
-        code: 'INTERNAL_ERROR'
-      },
+      error: { message: 'Internal server error' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

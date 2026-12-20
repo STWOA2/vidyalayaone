@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import config from '../config/config';
 import axios from 'axios';
 import DatabaseService from '../services/database';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -27,81 +27,39 @@ interface SchoolResponse {
 
 export async function getMySchool(req: Request, res: Response): Promise<void> {
   try {
-    const { context } = getSchoolContext(req);
-    const userData = getUser(req);
-    const userId = userData?.id;
-
-    if (!userId) {
+    const claims = req.claims;
+    if (!claims) {
       res.status(401).json({
         success: false,
-        error: { 
-          message: 'Authentication required',
-          code: 'UNAUTHORIZED'
-        },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Get user from database to get the schoolId
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: claims.sub },
       select: { schoolId: true }
     });
 
-    const userSchoolId = user?.schoolId;
-
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        error: { 
-          message: 'Authentication required',
-          code: 'UNAUTHORIZED'
-        },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // This endpoint should only be used in platform context
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { 
-          message: 'This endpoint is only available in platform context',
-          code: 'INVALID_CONTEXT'
-        },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!userSchoolId) {
+    if (!user?.schoolId) {
       res.status(404).json({
         success: false,
-        error: {
-          message: 'No school associated with this user',
-          code: 'SCHOOL_NOT_FOUND'
-        },
+        error: { message: 'No school associated with this user' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
     try {
-      // Make internal call to school service with user headers
+      const ctxToken = req.headers['x-context-token'] as string;
       const schoolResponse = await axios.get<SchoolResponse>(
-        `${config.services.school.url}/api/v1/school/get-by-id/${userSchoolId}`,
+        `${config.services.school.url}/api/v1/school/get-by-id/${user.schoolId}`,
         {
           timeout: config.services.school.timeout,
           headers: {
             'Content-Type': 'application/json',
-            'X-Internal-Call': 'true', // Mark as internal call
-            // Pass user headers for authorization
-            'x-user-id': userData.id,
-            'x-user-role-id': userData.roleId,
-            'x-user-role-name': userData.roleName,
-            'x-user-permissions': JSON.stringify(userData.permissions)
+            ...(ctxToken ? { 'x-context-token': ctxToken } : {}),
           }
         }
       );
@@ -109,22 +67,16 @@ export async function getMySchool(req: Request, res: Response): Promise<void> {
       if (!schoolResponse.data.success || !schoolResponse.data.data?.school) {
         res.status(404).json({
           success: false,
-          error: {
-            message: 'School not found',
-            code: 'SCHOOL_NOT_FOUND'
-          },
+          error: { message: 'School not found' },
           timestamp: new Date().toISOString()
         });
         return;
       }
 
       const school = schoolResponse.data.data.school;
-      
-      // Extract plan information from metaData if available
       const metaData = school.metaData || {};
       const plan = metaData.plan || null;
 
-      // Format response for frontend
       res.status(200).json({
         success: true,
         data: {
@@ -136,22 +88,18 @@ export async function getMySchool(req: Request, res: Response): Promise<void> {
             city: school.address?.city || '',
             state: school.address?.state || '',
             isActive: school.isActive,
-            plan: plan
+            plan,
           }
         },
         timestamp: new Date().toISOString()
       });
-
     } catch (schoolServiceError: any) {
-      console.error('[AUTH SERVICE] Error calling school service:', schoolServiceError);
-      
+      logger.error('Error calling school service', { error: schoolServiceError.message });
+
       if (schoolServiceError.response?.status === 404) {
         res.status(404).json({
           success: false,
-          error: {
-            message: 'School not found',
-            code: 'SCHOOL_NOT_FOUND'
-          },
+          error: { message: 'School not found' },
           timestamp: new Date().toISOString()
         });
         return;
@@ -159,25 +107,16 @@ export async function getMySchool(req: Request, res: Response): Promise<void> {
 
       res.status(500).json({
         success: false,
-        error: {
-          message: 'Failed to retrieve school information',
-          code: 'SCHOOL_SERVICE_ERROR'
-        },
+        error: { message: 'Failed to retrieve school information' },
         timestamp: new Date().toISOString()
       });
-      return;
     }
-
   } catch (error) {
-    console.error('[AUTH SERVICE] Error in getMySchool:', error);
+    logger.error('Error in getMySchool', { error });
     res.status(500).json({
       success: false,
-      error: {
-        message: 'Internal server error',
-        code: 'INTERNAL_ERROR'
-      },
+      error: { message: 'Internal server error' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

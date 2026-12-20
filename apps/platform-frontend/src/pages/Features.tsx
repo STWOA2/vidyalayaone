@@ -256,7 +256,7 @@ const Features = () => {
             Ready to Transform Your School?
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-light">
-            Be among the first schools to experience the simplicity and power of VidyalayaOne.
+            Be among the first schools to experience the simplicity and power of NOVIQ.
           </p>
           <div className="pt-4">
             <Button asChild size="default" className="rounded-full bg-foreground hover:bg-foreground/90 text-background font-medium px-8 py-3 text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">

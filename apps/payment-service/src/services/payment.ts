@@ -317,8 +317,8 @@ class PaymentService {
         totalPayments,
         successfulPayments,
         failedPayments,
-        totalAmount: (amounts._sum.amount || 0) / 100, // Convert to rupees
-        successfulAmount: (successfulAmountResult._sum.amount || 0) / 100, // Convert to rupees
+        totalAmount: (amounts._sum.amount || 0) / 100, // Convert to dirhams
+        successfulAmount: (successfulAmountResult._sum.amount || 0) / 100, // Convert to dirhams
       };
     } catch (error) {
       console.error('Error fetching payment stats:', error);

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
-import { validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { z } from 'zod';
 import config from '../config/config';
 
@@ -11,10 +11,12 @@ const { prisma } = DatabaseService;
 const createUserForStudentSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters').max(50),
   email: z.string().email('Valid email is required'),
-  phone: z.string().regex(/^\d{10,15}$/, 'Phone number must be between 10 and 15 digits'),
+  // Optional leading + (profile-service stores UAE numbers as +9715XXXXXXXX)
+  phone: z.string().regex(/^\+?\d{10,15}$/, 'Phone number must be 10 to 15 digits, optionally starting with +'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  firstName: z.string().min(1, 'First name is required').max(100),
-  lastName: z.string().min(1, 'Last name is required').max(100),
+  // Names are not stored on the user; profile-service sends firstNameEn/lastNameEn
+  firstNameEn: z.string().max(100).optional(),
+  lastNameEn: z.string().max(100).optional(),
   schoolId: z.string().uuid('Invalid school ID format'),
   roleName: z.string().optional().default('STUDENT'),
 });
@@ -24,7 +26,7 @@ export async function createUserForStudent(req: Request, res: Response) {
     const validation = validateInput(createUserForStudentSchema, req.body, res);
     if (!validation.success) return;
     
-    const { username, email, phone, password, firstName, lastName, schoolId, roleName } = validation.data;
+    const { username, email, phone, password, schoolId, roleName } = validation.data;
 
     // Check for internal request header
     const isInternalRequest = req.headers['x-internal-request'] === 'true';
@@ -38,7 +40,7 @@ export async function createUserForStudent(req: Request, res: Response) {
     }
 
     // Check if username already exists
-    const existingUsername = await prisma.user.findUnique({ where: { username } });
+    const existingUsername = await prisma.user.findFirst({ where: { username, schoolId } });
     if (existingUsername) {
       res.status(400).json({
         success: false,

@@ -1,24 +1,29 @@
 import app from './app';
 import config from './config/config';
 import DatabaseService from './services/database';
+import { startOutboxRelay, stopOutboxRelay } from './services/outboxRelay';
+import { logger } from '@noviq/logger';
+
 
 const startServer = async (): Promise<void> => {
   try {
-    // Connect to database
     await DatabaseService.connect();
-    
+
+    startOutboxRelay();
+
     const server = app.listen(config.server.port, () => {
-      console.log(`🚀 Profile Service running on port ${config.server.port}`);
-      console.log(`📝 Environment: ${config.server.nodeEnv}`);
-      console.log(`🔗 Health check: http://localhost:${config.server.port}/health`);
+      logger.info('Profile Service started', {
+        port: config.server.port,
+        env: config.server.nodeEnv,
+      });
     });
 
-    // Graceful shutdown
     const gracefulShutdown = (signal: string) => {
-      console.log(`\n${signal} received. Shutting down gracefully...`);
+      logger.info('Shutdown signal received', { signal });
+      stopOutboxRelay();
       server.close(async () => {
         await DatabaseService.disconnect();
-        console.log('✅ Server closed successfully');
+        logger.info('Server closed successfully');
         process.exit(0);
       });
     };
@@ -27,7 +32,7 @@ const startServer = async (): Promise<void> => {
     process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   } catch (error) {
-    console.error('❌ Failed to start server:', error);
+    logger.error('Failed to start server', { error });
     process.exit(1);
   }
 };

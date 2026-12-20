@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import { createSectionsSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 
 const { prisma } = DatabaseService;
 
@@ -12,21 +13,8 @@ export async function createSections(req: Request, res: Response): Promise<void>
     if (!validation.success) return;
 
     const { schoolId, academicYear, sections } = validation.data;
-    const userData = getUser(req);
-    const userId = userData?.id;
-    const { context } = getSchoolContext(req);
 
-    // Only admin can create sections and only from platform context
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Sections can only be created from platform context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!await hasPermission(PERMISSIONS.SECTION.CREATE, userData)) {
+    if (!hasPermission(PERMISSIONS.SECTION.CREATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'Insufficient permissions to create sections' },
@@ -35,7 +23,6 @@ export async function createSections(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Verify school exists
     const school = await prisma.school.findUnique({
       where: { id: schoolId }
     });
@@ -49,16 +36,9 @@ export async function createSections(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Get all classes for the school and academic year
     const allClasses = await prisma.class.findMany({
-      where: {
-        schoolId,
-        academicYear
-      },
-      select: {
-        id: true,
-        name: true
-      }
+      where: { schoolId, academicYear },
+      select: { id: true, name: true }
     });
 
     if (allClasses.length === 0) {
@@ -70,15 +50,12 @@ export async function createSections(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Create a map of class names to class IDs
     const classMap = new Map(allClasses.map(cls => [cls.name, cls.id]));
 
-    // Process sections in a transaction
-    const result = await prisma.$transaction(async (tx) => {
-      const createdSections = [];
+    const result = await prisma.$transaction(async (tx: any) => {
+      const createdSections: any[] = [];
       const sectionsMap = new Map();
 
-      // Process provided sections
       if (sections && sections.length > 0) {
         for (const sectionGroup of sections) {
           const classId = classMap.get(sectionGroup.className);
@@ -86,48 +63,25 @@ export async function createSections(req: Request, res: Response): Promise<void>
             throw new Error(`Class '${sectionGroup.className}' not found`);
           }
 
-          // Track which classes have sections defined
           sectionsMap.set(sectionGroup.className, true);
 
-          // Create sections for this class
           for (const sectionName of sectionGroup.sectionNames) {
             const section = await tx.section.upsert({
-              where: {
-                classId_name: {
-                  classId,
-                  name: sectionName
-                }
-              },
-              update: {
-                updatedAt: new Date()
-              },
-              create: {
-                classId,
-                name: sectionName
-              }
+              where: { classId_name: { classId, name: sectionName } },
+              update: { updatedAt: new Date() },
+              create: { classId, name: sectionName }
             });
             createdSections.push(section);
           }
         }
       }
 
-      // Create default sections for classes without any sections defined
       for (const cls of allClasses) {
         if (!sectionsMap.has(cls.name)) {
           const defaultSection = await tx.section.upsert({
-            where: {
-              classId_name: {
-                classId: cls.id,
-                name: 'default'
-              }
-            },
-            update: {
-              updatedAt: new Date()
-            },
-            create: {
-              classId: cls.id,
-              name: 'default'
-            }
+            where: { classId_name: { classId: cls.id, name: 'default' } },
+            update: { updatedAt: new Date() },
+            create: { classId: cls.id, name: 'default' }
           });
           createdSections.push(defaultSection);
         }
@@ -135,6 +89,8 @@ export async function createSections(req: Request, res: Response): Promise<void>
 
       return createdSections;
     });
+
+    logger.info('Sections created', { schoolId, count: result.length, academicYear });
 
     res.status(201).json({
       success: true,
@@ -147,24 +103,18 @@ export async function createSections(req: Request, res: Response): Promise<void>
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error creating sections:', error);
-    
-    // Handle unique constraint violations
+    logger.error('Error creating sections', { error });
+
     if (error.code === 'P2002') {
       res.status(409).json({
         success: false,
-        error: { 
-          message: 'One or more sections already exist',
-          details: error.meta
-        },
+        error: { message: 'One or more sections already exist', details: error.meta },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Handle custom errors (like class not found)
     if (error.message.includes('not found')) {
       res.status(400).json({
         success: false,

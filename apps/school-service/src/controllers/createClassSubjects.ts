@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import { createClassSubjectsSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 
 const { prisma } = DatabaseService;
 
@@ -12,20 +13,8 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
     if (!validation.success) return;
 
     const { schoolId, academicYear, classSubjects } = validation.data;
-    const userData = getUser(req);
-    const { context } = getSchoolContext(req);
 
-    // Only admin can add subjects to classes and only from platform context
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Class subjects can only be managed from platform context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!hasPermission(PERMISSIONS.CLASS.UPDATE, userData)) {
+    if (!hasPermission(PERMISSIONS.CLASS.UPDATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'You do not have permission to manage class subjects' },
@@ -34,7 +23,6 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
       return;
     }
 
-    // Verify school exists
     const school = await prisma.school.findUnique({ where: { id: schoolId } });
     if (!school) {
       res.status(404).json({
@@ -45,7 +33,6 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
       return;
     }
 
-    // Get all classes for the school and academic year
     const allClasses = await prisma.class.findMany({
       where: { schoolId, academicYear },
       select: { id: true, name: true }
@@ -60,14 +47,11 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
       return;
     }
 
-    // Create a map of class names to class IDs
     const classMap = new Map(allClasses.map(cls => [cls.name, cls.id]));
 
-    // Get all subject names mentioned in the request
     const allSubjectNames = classSubjects.flatMap(cs => cs.subjectNames);
     const uniqueSubjectNames = [...new Set(allSubjectNames)];
 
-    // Verify all subjects exist
     const existingSubjects = await prisma.subject.findMany({
       where: { name: { in: uniqueSubjectNames } },
       select: { id: true, code: true, name: true }
@@ -79,25 +63,22 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
     if (missingSubjectNames.length > 0) {
       res.status(400).json({
         success: false,
-        error: { 
-          message: `The following subject names do not exist: ${missingSubjectNames.join(', ')}. Please create these subjects first using the global subjects endpoint.` 
+        error: {
+          message: `The following subject names do not exist: ${missingSubjectNames.join(', ')}. Please create these subjects first using the global subjects endpoint.`
         },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Create a map of subject names to subject IDs
     const subjectMap = new Map(existingSubjects.map(subj => [subj.name, subj.id]));
 
-    // Build batch operations
     const operations = classSubjects.map(classSubject => {
       const classId = classMap.get(classSubject.className);
       if (!classId) {
         throw new Error(`Class '${classSubject.className}' not found`);
       }
 
-      // Get subject IDs for this class
       const subjectIds = classSubject.subjectNames.map(name => {
         const subjectId = subjectMap.get(name);
         if (!subjectId) {
@@ -106,7 +87,6 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
         return subjectId;
       });
 
-      // Update class with subjects
       return prisma.class.update({
         where: { id: classId },
         data: {
@@ -129,6 +109,8 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
       totalSubjects: updatedClass.subjects.length
     }));
 
+    logger.info('Class subjects updated', { schoolId, academicYear, classCount: result.length });
+
     res.status(200).json({
       success: true,
       data: {
@@ -140,9 +122,8 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error managing class subjects:', error);
+    logger.error('Error managing class subjects', { error });
 
     if (error.message && error.message.includes('not found')) {
       res.status(400).json({
@@ -160,4 +141,3 @@ export async function createClassSubjects(req: Request, res: Response): Promise<
     });
   }
 }
-

@@ -28,6 +28,13 @@ import {
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
+// Local development runs the school frontend on its own port (it picks the school from its
+// VITE_SUBDOMAIN), so open that instead of the production subdomain.
+const schoolPortalUrl = (subdomain?: string) =>
+  import.meta.env.DEV
+    ? import.meta.env.VITE_SCHOOL_PORTAL_URL || 'http://localhost:8080'
+    : `https://${subdomain}.vidyalayaone.com`;
+
 const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuthStore();
@@ -265,7 +272,7 @@ const Dashboard = () => {
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
               <span className="text-foreground">Welcome to</span>
               <br />
-              <span className="text-primary">VidyalayaOne</span>
+              <span className="text-primary">NOVIQ</span>
             </h1>
             
             <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-light">
@@ -456,7 +463,7 @@ const Dashboard = () => {
                   variant="outline" 
                   size="sm" 
                   className="hover:-translate-y-0.5 transition-all duration-300"
-                  onClick={() => window.open(`https://${school.subdomain}.vidyalayaone.com`, '_blank')}
+                  onClick={() => window.open(schoolPortalUrl(school.subdomain), '_blank')}
                 >
                   Visit Portal
                 </Button>
@@ -670,7 +677,7 @@ const Dashboard = () => {
                     <Button 
                       size="lg" 
                       className="px-8 py-4 text-base bg-foreground hover:bg-foreground/90 text-background font-medium shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
-                      onClick={() => window.open(`https://${school.subdomain}.vidyalayaone.com`, '_blank')}
+                      onClick={() => window.open(schoolPortalUrl(school.subdomain), '_blank')}
                     >
                       <Shield className="mr-2 h-5 w-5" />
                       Access School Portal

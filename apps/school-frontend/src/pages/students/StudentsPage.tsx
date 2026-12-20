@@ -77,6 +77,7 @@ import { DeleteStudentsRequest } from '@/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { downloadStudents } from '@/utils/downloadUtils';
 import toast from 'react-hot-toast';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Student type with enhanced fields
 export type EnhancedStudent = {
@@ -163,7 +164,7 @@ const StudentsPage: React.FC = () => {
   const navigate = useNavigate();
 
   // Academic year constant
-  const selectedAcademicYear = '2025-26';
+  const selectedAcademicYear = useAcademicYear();
 
   // State for filters and search
   const [searchTerm, setSearchTerm] = useState('');

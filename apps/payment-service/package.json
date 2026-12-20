@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalayaone/payment-service",
+  "name": "@noviq/payment-service",
   "version": "1.0.0",
   "description": "Payment service for school registration and fee management",
   "main": "dist/server.js",
@@ -30,9 +30,9 @@
   "packageManager": "pnpm@10.12.1",
   "dependencies": {
     "@prisma/client": "^6.10.1",
-    "@vidyalayaone/common-middleware": "workspace:*",
-    "@vidyalayaone/common-utils": "workspace:*",
-    "@vidyalayaone/logger": "workspace:*",
+    "@noviq/common-middleware": "workspace:*",
+    "@noviq/common-utils": "workspace:*",
+    "@noviq/logger": "workspace:*",
     "axios": "^1.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",

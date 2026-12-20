@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/store/authStore';
 import axios, { AxiosResponse } from 'axios';
+import type { FeeStructure, FeeStructureInput } from '@/components/fees/FeeStructureEditor';
 
 // Base API configuration
 let API_BASE_URL;
@@ -27,7 +28,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   // Get auth store dynamically to avoid circular dependency
   const authStore = (window as any).__AUTH_STORE__;
-  const token = authStore?.getState?.()?.accessToken || localStorage.getItem('vidyalaya_access_token');
+  const token = authStore?.getState?.()?.accessToken || localStorage.getItem('noviq_access_token');
   
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -66,6 +67,33 @@ export interface User {
   roleId: string;
   roleName: string;
   verified?: boolean;
+  /** Present on /auth/me responses. */
+  role?: {
+    id: string;
+    name: string;
+    permissions: string[];
+  };
+}
+
+/** Permission required to manage the global subject list (platform admins only). */
+export const MANAGE_GLOBAL_SUBJECTS_PERMISSION = 'subject.manage_global';
+
+export const canManageGlobalSubjects = (user: User | null | undefined): boolean =>
+  !!user?.role?.permissions?.includes(MANAGE_GLOBAL_SUBJECTS_PERMISSION);
+
+export interface GlobalSubject {
+  id: string;
+  name: string;
+  code: string;
+  description?: string | null;
+  /** Classes (across all schools) using this subject; only returned to platform admins. */
+  classCount?: number;
+}
+
+export interface GlobalSubjectInput {
+  name: string;
+  code: string;
+  description?: string | null;
 }
 
 export interface School {
@@ -79,7 +107,7 @@ export interface School {
     city: string;
     state: string;
     country: string;
-    pinCode: string;
+    pinCode?: string;
     landmark?: string;
   };
   level: 'primary' | 'secondary' | 'higher_secondary' | 'mixed';
@@ -233,7 +261,8 @@ export const authAPI = {
   },
 
   getMe: async () => {
-    const response: AxiosResponse<BackendResponse<User>> = await api.get('/auth/me');
+    // /auth/me returns the user at the top level ({ success, user }), not under data
+    const response: AxiosResponse<BackendResponse & { user?: User }> = await api.get('/auth/me');
     if (!response.data.success) {
       throw new Error(response.data.error?.message || 'Failed to fetch user data');
     }
@@ -370,6 +399,44 @@ export const schoolAPI = {
     return response.data;
   },
 
+  // --- Global subject management (platform admins) ---
+
+  listGlobalSubjects: async (): Promise<GlobalSubject[]> => {
+    const response: AxiosResponse<BackendResponse<{ subjects: GlobalSubject[] }>> =
+      await api.get('/school/subjects/global');
+    if (!response.data.success) {
+      throw new Error(response.data.error?.message || 'Failed to fetch subjects');
+    }
+    return response.data.data?.subjects ?? [];
+  },
+
+  createGlobalSubject: async (subject: GlobalSubjectInput): Promise<GlobalSubject> => {
+    const response: AxiosResponse<BackendResponse<{ subjects: GlobalSubject[] }>> =
+      await api.post('/school/subjects/global', {
+        subjects: [{ ...subject, description: subject.description || undefined }],
+      });
+    if (!response.data.success || !response.data.data?.subjects?.[0]) {
+      throw new Error(response.data.error?.message || 'Failed to create subject');
+    }
+    return response.data.data.subjects[0];
+  },
+
+  updateGlobalSubject: async (id: string, changes: Partial<GlobalSubjectInput>): Promise<GlobalSubject> => {
+    const response: AxiosResponse<BackendResponse<{ subject: GlobalSubject }>> =
+      await api.put(`/school/subjects/global/${id}`, changes);
+    if (!response.data.success || !response.data.data) {
+      throw new Error(response.data.error?.message || 'Failed to update subject');
+    }
+    return response.data.data.subject;
+  },
+
+  deleteGlobalSubject: async (id: string): Promise<void> => {
+    const response: AxiosResponse<BackendResponse> = await api.delete(`/school/subjects/global/${id}`);
+    if (!response.data.success) {
+      throw new Error(response.data.error?.message || 'Failed to delete subject');
+    }
+  },
+
   createClassSubjects: async (data: { 
     schoolId: string; 
     academicYear: string; 
@@ -394,5 +461,66 @@ export const contactAPI = {
       throw new Error(response.data.error?.message || 'Failed to submit contact form');
     }
     return response.data;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Fee structures (platform admin: any school)
+// ---------------------------------------------------------------------------------------------
+
+/** Permission to manage fee structures of every school (platform admins only). */
+export const MANAGE_ALL_SCHOOL_FEES_PERMISSION = 'fee.manage_all_schools';
+
+export const canManageAllSchoolFees = (user: User | null | undefined): boolean =>
+  !!user?.role?.permissions?.includes(MANAGE_ALL_SCHOOL_FEES_PERMISSION);
+
+export interface FeeSchoolOption {
+  id: string;
+  name: string;
+  subdomain: string;
+  isActive: boolean;
+}
+
+const feeErrorMessage = (error: unknown, fallback: string) => {
+  const data = (error as { response?: { data?: { error?: { message?: string; issues?: { path?: (string | number)[]; message: string }[] } } } })
+    ?.response?.data?.error;
+  const issue = data?.issues?.[0];
+  if (issue) return `${(issue.path ?? []).join('.')}: ${issue.message}`.replace(/^: /, '');
+  return data?.message || fallback;
+};
+
+const feeCall = async <T>(fn: () => Promise<AxiosResponse<BackendResponse<T>>>, fallback: string): Promise<T> => {
+  try {
+    const response = await fn();
+    if (!response.data.success) throw new Error(response.data.error?.message || fallback);
+    return response.data.data as T;
+  } catch (e) {
+    if (e instanceof Error && !(e as { response?: unknown }).response) throw e;
+    throw new Error(feeErrorMessage(e, fallback));
+  }
+};
+
+export const feeAPI = {
+  listSchools: async (): Promise<FeeSchoolOption[]> =>
+    (await feeCall<{ schools: FeeSchoolOption[] }>(() => api.get('/school/fee-structures/schools'), 'Could not load schools')).schools,
+
+  list: async (schoolId: string, academicYear: string): Promise<FeeStructure[]> =>
+    (
+      await feeCall<{ feeStructures: FeeStructure[] }>(
+        () => api.get('/school/fee-structures', { params: { schoolId, academicYear } }),
+        'Could not load fee structures',
+      )
+    ).feeStructures,
+
+  create: async (schoolId: string, input: FeeStructureInput): Promise<void> => {
+    await feeCall(() => api.post('/school/fee-structures', { ...input, schoolId }), 'Could not create the fee structure');
+  },
+
+  update: async (schoolId: string, id: string, input: FeeStructureInput): Promise<void> => {
+    await feeCall(() => api.put(`/school/fee-structures/${id}`, { ...input, schoolId }), 'Could not save the fee structure');
+  },
+
+  remove: async (schoolId: string, id: string): Promise<void> => {
+    await feeCall(() => api.delete(`/school/fee-structures/${id}`, { params: { schoolId } }), 'Could not delete the fee structure');
   },
 };

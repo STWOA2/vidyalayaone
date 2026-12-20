@@ -33,7 +33,7 @@ jobs:
       - name: Setup gcloud CLI
         uses: google-github-actions/setup-gcloud@v1
         with:
-          project_id: vidyalayaone
+          project_id: noviq
 
       # 4. Configure Docker for GCP Artifact Registry
       - name: Configure Docker for GCP
@@ -61,4 +61,4 @@ jobs:
 
       - name: Rollout Deployment
         run: |
-          kubectl rollout restart deployment/school-frontend-deployment -n vidyalayaone-prod
+          kubectl rollout restart deployment/school-frontend-deployment -n noviq-prod

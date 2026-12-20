@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcrypt';
 import DatabaseService from '../services/database';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { getSchoolContext, getUser, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { refreshTokenSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -14,14 +13,8 @@ export async function refreshToken(req: Request, res: Response) {
     if (!validation.success) return;
 
     const { refreshToken } = validation.data;
-    const rotateToken = true; // Optional token rotation
-    const schoolContext = getSchoolContext(req);
-    // const user = getUser(req);
 
-    // Verify refresh token
     const payload = verifyRefreshToken(refreshToken);
-    
-    // Type guard for payload
     if (typeof payload === 'string') {
       res.status(401).json({
         success: false,
@@ -31,15 +24,52 @@ export async function refreshToken(req: Request, res: Response) {
       return;
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: payload.id },
-      include: { role: true }
+    const tokenRecord = await prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
     });
 
-    if (!user) {
+    if (!tokenRecord || tokenRecord.userId !== payload.id) {
       res.status(401).json({
         success: false,
-        error: { message: 'User not found' },
+        error: { message: 'Invalid refresh token' },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
+    if (tokenRecord.isRevoked) {
+      res.status(401).json({
+        success: false,
+        error: { message: 'Refresh token has been revoked' },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
+    if (tokenRecord.expiresAt < new Date()) {
+      await prisma.refreshToken.delete({ where: { token: refreshToken } });
+      res.status(401).json({
+        success: false,
+        error: { message: 'Refresh token expired' },
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+
+    // Reload user, role, permissions from DB (not from old token claims)
+    const user = await prisma.user.findUnique({
+      where: { id: tokenRecord.userId },
+      include: { role: true },
+    });
+
+    if (!user || !user.isActive) {
+      await prisma.refreshToken.update({
+        where: { token: refreshToken },
+        data: { isRevoked: true },
+      });
+      res.status(401).json({
+        success: false,
+        error: { message: 'User not found or inactive' },
         timestamp: new Date().toISOString()
       });
       return;
@@ -54,112 +84,44 @@ export async function refreshToken(req: Request, res: Response) {
       return;
     }
 
-    // Validate school context
-    if (schoolContext.context === 'platform'){
-          const hasLoginPermission = await hasPermission(PERMISSIONS.PLATFORM.LOGIN, {permissions: user.role.permissions});
-          if (!hasLoginPermission) {
-            res.status(403).json({
-              success: false,
-              error: { message: 'User does not have permission to refresh token on platform' },
-              timestamp: new Date().toISOString()
-            });
-            return;
-          }
-        }
-    else if (schoolContext.context === 'school'){
-      if (user.schoolId !== schoolContext.schoolId) {
-        res.status(401).json({
-          success: false, 
-          error: { message: 'User does not belong to the specified school', schoolContext },
-          timestamp: new Date().toISOString()
-        });
-        return;
-      }
-    }
-    else {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Invalid school context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-    
-    // Check if refresh token exists in databases === '
-    const tokenRecord = await prisma.refreshToken.findUnique({
-      where: { token: refreshToken },
-      include: { user: true }
-    });
-    
-
-    if (!tokenRecord || tokenRecord.userId !== payload.id) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'Invalid refresh token' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check if token is expired
-    if (tokenRecord.expiresAt < new Date()) {
-      // Clean up expired token
-      await prisma.refreshToken.delete({
-        where: { token: refreshToken }
-      });
-      
-      res.status(401).json({
-        success: false,
-        error: { message: 'Refresh token expired' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Generate new access token
     const newAccessToken = generateAccessToken({
-      id: payload.id,
-      roleId: payload.roleId,
-      roleName: payload.roleName,
-      permissions: payload.permissions || []
+      id: user.id,
+      roleId: user.role.id,
+      roleName: user.role.name,
+      permissions: user.role.permissions || [],
+      schoolId: user.schoolId ?? undefined,
     });
 
-    let newRefreshToken = refreshToken; // Keep existing by default
+    const newRefreshTokenStr = generateRefreshToken({
+      id: user.id,
+      roleId: user.role.id,
+      roleName: user.role.name,
+      permissions: user.role.permissions || [],
+      schoolId: user.schoolId ?? undefined,
+    });
 
-    // Rotate refresh token if requested (security best practice)
-    if (rotateToken) {
-      newRefreshToken = generateRefreshToken({
-        id: payload.id,
-        roleId: payload.roleId,
-        roleName: payload.roleName,
-        permissions: payload.permissions || []
-      });
-
-      // Update refresh token in database
-      await prisma.refreshToken.update({
-        where: { token: refreshToken },
-        data: { 
-          token: newRefreshToken,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-        }
-      });
-    }
+    await prisma.refreshToken.update({
+      where: { token: refreshToken },
+      data: {
+        token: newRefreshTokenStr,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        lastUsedAt: new Date(),
+      }
+    });
 
     res.status(200).json({
       success: true,
-      data: { 
+      data: {
         accessToken: newAccessToken,
-        refreshToken: newRefreshToken,
-        tokenRotated: rotateToken
+        refreshToken: newRefreshTokenStr,
+        tokenRotated: true,
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Refresh token error:', error);
-    
-    // If error is due to invalid token, return 401
-    if (error.message.includes('Invalid') || error.message.includes('expired')) {
+    logger.error('Refresh token error', { error: error.message });
+
+    if (error.message?.includes('Invalid') || error.message?.includes('expired')) {
       res.status(401).json({
         success: false,
         error: { message: 'Invalid or expired refresh token' },

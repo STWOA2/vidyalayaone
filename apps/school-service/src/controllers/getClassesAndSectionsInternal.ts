@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
+import DatabaseService from '../services/database';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -26,7 +27,6 @@ export async function getClassesAndSectionsInternal(req: Request, res: Response)
       return;
     }
 
-    // Verify school exists
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
       select: { id: true, name: true }
@@ -41,31 +41,18 @@ export async function getClassesAndSectionsInternal(req: Request, res: Response)
       return;
     }
 
-    // Get classes with their sections
     const classes = await prisma.class.findMany({
-      where: {
-        schoolId,
-        academicYear: academicYear as string
-      },
+      where: { schoolId, academicYear },
       include: {
-        sections: {
-          orderBy: {
-            name: 'asc'
-          }
-        }
+        sections: { orderBy: { name: 'asc' } }
       },
-      orderBy: {
-        name: 'asc'
-      }
+      orderBy: { name: 'asc' }
     });
 
     res.status(200).json({
       success: true,
       data: {
-        school: {
-          id: school.id,
-          name: school.name
-        },
+        school: { id: school.id, name: school.name },
         academicYear,
         classes: classes.map(cls => ({
           id: cls.id,
@@ -84,10 +71,8 @@ export async function getClassesAndSectionsInternal(req: Request, res: Response)
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error fetching classes and sections:', error);
-    
+    logger.error('Error fetching classes and sections (internal)', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching classes and sections' },

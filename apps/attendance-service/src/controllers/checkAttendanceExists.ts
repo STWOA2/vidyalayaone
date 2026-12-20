@@ -1,11 +1,11 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { z } from 'zod';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
-// Validation schema for checking attendance
 const checkAttendanceExistsSchema = z.object({
   params: z.object({
     classId: z.string().uuid('Class ID must be a valid UUID'),
@@ -27,33 +27,19 @@ export async function checkAttendanceExists(req: Request, res: Response): Promis
 
     const { classId, sectionId } = validation.data.params;
     const { date } = validation.data.query;
-    const { context, schoolId } = getSchoolContext(req);
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check if any attendance record exists for the given class, section, and date
     const existingAttendance = await prisma.studentAttendance.findFirst({
       where: {
         classId: classId,
         sectionId: sectionId,
-        schoolId: schoolId,
         attendanceDate: new Date(date)
       }
     });
 
-    // Count total attendance records for this class/section/date
     const attendanceCount = await prisma.studentAttendance.count({
       where: {
         classId: classId,
         sectionId: sectionId,
-        schoolId: schoolId,
         attendanceDate: new Date(date)
       }
     });
@@ -72,7 +58,7 @@ export async function checkAttendanceExists(req: Request, res: Response): Promis
     });
 
   } catch (error) {
-    console.error('Error checking attendance existence:', error);
+    logger.error('error checking attendance existence', { err: error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while checking attendance' },

@@ -13,12 +13,13 @@ import { resetPassword } from '../controllers/resetPassword';
 import { logout } from '../controllers/logout';
 import { updateAdminWithSchoolId } from '../controllers/updateAdminWithSchoolId';
 import { seedRoles } from '../controllers/seedRoles';
+import { requestParentOtp, verifyParentOtp } from '../controllers/parentOtpLogin';
 import rateLimit from 'express-rate-limit';
 
 const router: Router = Router();
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 100,
   message: {
     success: false,
@@ -28,7 +29,7 @@ const authLimiter = rateLimit({
 });
 
 const strictLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 100,
   message: {
     success: false,
@@ -37,25 +38,36 @@ const strictLimiter = rateLimit({
   }
 });
 
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: {
+    success: false,
+    error: { message: 'Too many OTP requests, please try again later.' },
+    timestamp: new Date().toISOString()
+  }
+});
 
-// protected = false
+// Public routes (no context token required)
 router.post('/register', strictLimiter, register);
 router.post('/resend-otp', strictLimiter, resendOtp);
 router.post('/verify-otp/registration', strictLimiter, verifyOtpForRegistration);
 router.post('/login', strictLimiter, login);
 router.post('/refresh-token', strictLimiter, refreshToken);
-router.post('/forgot-password', strictLimiter, forgotPassword); // needs to be updated
-router.post('/verify-otp/password-reset', strictLimiter, verifyOtpForPasswordReset); // needs to be updated
-router.post('/reset-password', strictLimiter, resetPassword); // needs to be updated
+router.post('/forgot-password', strictLimiter, forgotPassword);
+router.post('/verify-otp/password-reset', strictLimiter, verifyOtpForPasswordReset);
+router.post('/reset-password', strictLimiter, resetPassword);
 
-// protected = true
+// Parent OTP login (public)
+router.post('/parent/request-otp', otpLimiter, requestParentOtp);
+router.post('/parent/verify-otp', otpLimiter, verifyParentOtp);
+
+// Protected routes (context token required — applied by gateway)
 router.get('/me', authLimiter, getMe);
 router.get('/my-school', authLimiter, getMySchool);
 router.get('/my-school-detailed', authLimiter, getMySchoolDetailed);
 router.post('/logout', authLimiter, logout);
 router.post('/update-admin-with-schoolId', updateAdminWithSchoolId);
-
-// Additional protected routes can be added here
 router.post('/seed-roles', authLimiter, seedRoles);
 
 export default router;

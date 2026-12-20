@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/store/authStore';
 import { useClassesStore } from '@/store/classesStore';
+import { useAcademicYear } from '@/store/academicYearStore';
 
 // Types for class data
 export interface ClassSection {
@@ -73,7 +74,7 @@ interface BackendApiResponse {
 
 const ClassesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>('2025-26');
+  const selectedAcademicYear = useAcademicYear();
 
   // Use shared classes store
   const classes = useClassesStore(state => state.classes);

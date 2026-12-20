@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
+import { validateInput } from '@noviq/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import { createClassesSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
 
 const { prisma } = DatabaseService;
 
@@ -12,21 +13,8 @@ export async function createClasses(req: Request, res: Response): Promise<void> 
     if (!validation.success) return;
 
     const { schoolId, classes, academicYear } = validation.data;
-    const user = getUser(req);
-    const userId = user?.id;
-    const { context } = getSchoolContext(req);
 
-    // Only admin can create classes and only from platform context
-    if (context !== 'platform') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Classes can only be created from platform context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!await hasPermission(PERMISSIONS.CLASS.CREATE, user)) {
+    if (!hasPermission(PERMISSIONS.CLASS.CREATE)) {
       res.status(403).json({
         success: false,
         error: { message: 'Insufficient permissions to create classes' },
@@ -35,7 +23,6 @@ export async function createClasses(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    // Verify school exists
     const school = await prisma.school.findUnique({
       where: { id: schoolId }
     });
@@ -49,30 +36,20 @@ export async function createClasses(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    // Create classes in a transaction
-    const createdClasses = await prisma.$transaction(async (tx) => {
-      const classPromises = classes.map(className => 
+    const createdClasses = await prisma.$transaction(async (tx: any) => {
+      const classPromises = classes.map((className: string) =>
         tx.class.upsert({
           where: {
-            schoolId_name_academicYear: {
-              schoolId,
-              name: className,
-              academicYear
-            }
+            schoolId_name_academicYear: { schoolId, name: className, academicYear }
           },
-          update: {
-            updatedAt: new Date()
-          },
-          create: {
-            schoolId,
-            name: className,
-            academicYear
-          }
+          update: { updatedAt: new Date() },
+          create: { schoolId, name: className, academicYear }
         })
       );
-
       return Promise.all(classPromises);
     });
+
+    logger.info('Classes created', { schoolId, count: createdClasses.length, academicYear });
 
     res.status(201).json({
       success: true,
@@ -84,15 +61,13 @@ export async function createClasses(req: Request, res: Response): Promise<void> 
       },
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error creating classes:', error);
-    
-    // Handle unique constraint violations
+    logger.error('Error creating classes', { error });
+
     if (error.code === 'P2002') {
       res.status(409).json({
         success: false,
-        error: { 
+        error: {
           message: 'One or more classes already exist for this school and academic year',
           details: error.meta
         },

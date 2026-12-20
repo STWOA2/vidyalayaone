@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { updateAttendanceSchema } from '../validations/attendanceSchemas';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -16,46 +17,23 @@ export async function updateAttendanceRecord(req: Request, res: Response): Promi
 
     const { recordId } = validation.data.params;
     const { status, notes } = validation.data.body;
-    const userData = getUser(req);
-    const userId = userData?.id;
-    const { context, schoolId } = getSchoolContext(req);
+    const claims = req.claims!;
 
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'User authentication required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School context required' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    // Check if the attendance record exists and belongs to the school
     const existingRecord = await prisma.studentAttendance.findFirst({
       where: {
         id: recordId,
-        schoolId: schoolId
       }
     });
 
     if (!existingRecord) {
       res.status(404).json({
         success: false,
-        error: { message: 'Attendance record not found in your school' },
+        error: { message: 'Attendance record not found' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Prepare update data
     const updateData: any = {
       updatedAt: new Date()
     };
@@ -68,7 +46,6 @@ export async function updateAttendanceRecord(req: Request, res: Response): Promi
       updateData.notes = notes;
     }
 
-    // Update the attendance record
     const updatedRecord = await prisma.studentAttendance.update({
       where: {
         id: recordId
@@ -76,13 +53,15 @@ export async function updateAttendanceRecord(req: Request, res: Response): Promi
       data: updateData
     });
 
+    logger.info('attendance record updated', { recordId, updatedBy: claims.sub });
+
     res.status(200).json({
       success: true,
       message: 'Attendance record updated successfully',
       data: {
         attendanceRecord: updatedRecord,
         meta: {
-          updatedBy: userId,
+          updatedBy: claims.sub,
           updatedAt: updatedRecord.updatedAt
         }
       },
@@ -90,7 +69,7 @@ export async function updateAttendanceRecord(req: Request, res: Response): Promi
     });
 
   } catch (error) {
-    console.error('Error updating attendance record:', error);
+    logger.error('error updating attendance record', { err: error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while updating attendance record' },

@@ -1,23 +1,19 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
 import { verifyOTPByUserId } from '../services/otpService';
-import { getSchoolContext, validateInput } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { verifyOtpForPasswordResetSchema } from '../validations/validationSchemas';
 import { OtpPurpose } from '../generated/client';
-import { sign } from 'jsonwebtoken';
-import config from '../config/config';
+import { generateResetToken } from '../utils/jwt';
 import { fetchUserByUsernameAndContext } from '../utils/fetchUserBasedOnContext';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
-// Short-lived reset-password JWT generator
-function generateResetPasswordToken(userId: string) {
-  const payload = {
-    userId,
-    type: 'reset-password',
-  };
-  // Expire in 10 minutes
-  return sign(payload, config.jwt.accessSecret, { expiresIn: '10m' });
+function getSchoolContextFromHeaders(req: any) {
+  const context = (req.headers['x-context'] as string) || 'platform';
+  const schoolId = req.headers['x-school-id'] as string | undefined;
+  return { context, schoolId: schoolId || null };
 }
 
 export async function verifyOtpForPasswordReset(req: Request, res: Response) {
@@ -26,18 +22,11 @@ export async function verifyOtpForPasswordReset(req: Request, res: Response) {
     if (!validation.success) return;
 
     const { username, otp } = validation.data;
-    const { context, schoolId } = getSchoolContext(req);
+    const { context, schoolId } = getSchoolContextFromHeaders(req);
 
-    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId);
-    if (!user) {
-      res.status(401).json({
-        success: false,
-        error: { message: 'User not found' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-    // Verify OTP
+    const user = await fetchUserByUsernameAndContext(res, prisma, username, context, schoolId ?? undefined);
+    if (!user) return;
+
     const valid = await verifyOTPByUserId(user.id, otp, OtpPurpose.password_reset);
     if (!valid) {
       res.status(400).json({
@@ -46,27 +35,22 @@ export async function verifyOtpForPasswordReset(req: Request, res: Response) {
         timestamp: new Date().toISOString()
       });
       return;
-    } 
+    }
 
-    // Issue a short-lived reset-password token
-    const resetToken = generateResetPasswordToken(user.id);
+    const resetToken = generateResetToken(user.id);
 
     res.status(200).json({
       success: true,
       message: 'OTP verified. Use the token to reset password.',
-      data: {
-        resetToken
-      },
+      data: { resetToken },
       timestamp: new Date().toISOString()
     });
-    return;
   } catch (error: any) {
-    console.error('Error verifying OTP for password reset:', error);
+    logger.error('Error verifying OTP for password reset', { error: error.message });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error' },
       timestamp: new Date().toISOString()
     });
-    return;
   }
 }

@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
 import axios from 'axios';
 import config from '../config/config';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
+import { getCurrentAcademicYear } from '../utils/academicYear';
 
 const { prisma } = DatabaseService;
 
@@ -26,31 +27,25 @@ interface ClassSectionMap {
 export async function getAllStudents(req: Request, res: Response) {
   try {
     const {
-      academicYear = '2025-26',
+      academicYear = getCurrentAcademicYear(),
       category = 'all',
       classId = 'all',
       sectionId = 'all'
     } = req.query;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-
-    console.log(req.host);
-
-    const user = getUser(req);
-
-    // Validate school ID parameter
-    if (!schoolId) {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims || !claims.schoolId) {
+      res.status(401).json({
         success: false,
-        error: { message: 'School ID is required' },
+        error: { message: 'Authentication with school context required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Validate query parameters
-    if (typeof academicYear !== 'string' || typeof category !== 'string' || 
+    const schoolId = claims.schoolId;
+
+    if (typeof academicYear !== 'string' || typeof category !== 'string' ||
         typeof classId !== 'string' || typeof sectionId !== 'string') {
       res.status(400).json({
         success: false,
@@ -60,7 +55,6 @@ export async function getAllStudents(req: Request, res: Response) {
       return;
     }
 
-    // Validate section dependency on class
     if (sectionId !== 'all' && classId === 'all') {
       res.status(400).json({
         success: false,
@@ -70,20 +64,10 @@ export async function getAllStudents(req: Request, res: Response) {
       return;
     }
 
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Student access is only allowed in school context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
-    if(!hasPermission(PERMISSIONS.STUDENT.VIEW, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.VIEW)) {
       res.status(403).json({
         success: false,
-        error: { message: 'You do not have permission to view student records' },
+        error: { message: 'Insufficient permissions to view student records' },
         timestamp: new Date().toISOString()
       });
       return;
@@ -157,8 +141,8 @@ export async function getAllStudents(req: Request, res: Response) {
         id: true,
         userId: true,
         admissionNumber: true,
-        firstName: true,
-        lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
         dateOfBirth: true,
         gender: true,
         profilePhoto: true,
@@ -180,8 +164,8 @@ export async function getAllStudents(req: Request, res: Response) {
         }
       },
       orderBy: [
-        { firstName: 'asc' },
-        { lastName: 'asc' }
+        { firstNameEn: 'asc' },
+        { lastNameEn: 'asc' }
       ]
     });
 
@@ -237,7 +221,7 @@ export async function getAllStudents(req: Request, res: Response) {
         classesAndSections = schoolServiceResponse.data.data.classes;
       }
     } catch (error: any) {
-      console.error('❌ Failed to fetch classes and sections from school service:', error);
+      logger.error('Failed to fetch classes and sections from school service', { error });
     }
 
     // Create a comprehensive mapping of ALL class and section IDs to names for this school
@@ -271,7 +255,7 @@ export async function getAllStudents(req: Request, res: Response) {
           sectionName = classSection.sectionName || null;
         } else {
           // Invalid class/section ID - not found in school data
-          console.warn(`Invalid class/section combination for student ${student.id}: classId=${currentEnrollment.classId}, sectionId=${currentEnrollment.sectionId}`);
+          logger.warn('Invalid class/section combination for student', { studentId: student.id, classId: currentEnrollment.classId, sectionId: currentEnrollment.sectionId });
           className = null;
           sectionName = null;
         }
@@ -281,8 +265,8 @@ export async function getAllStudents(req: Request, res: Response) {
         id: student.id,
         userId: student.userId,
         admissionNumber: student.admissionNumber,
-        firstName: student.firstName,
-        lastName: student.lastName,
+        firstNameEn: student.firstNameEn,
+        lastNameEn: student.lastNameEn,
         gender: student.gender,
         dateOfBirth: student.dateOfBirth,
         profilePhoto: student.profilePhoto,
@@ -321,8 +305,8 @@ export async function getAllStudents(req: Request, res: Response) {
     });
 
   } catch (error) {
-    console.error('Error fetching students:', error);
-    
+    logger.error('Error fetching students', { error });
+
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching students' },

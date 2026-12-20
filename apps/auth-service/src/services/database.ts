@@ -1,15 +1,30 @@
-// import { PrismaClient } from '@prisma/client';
 import { PrismaClient } from '../generated/client';
+import { tenantExtension } from '@noviq/tenant-extension';
+import { logger } from '@noviq/logger';
 import config from '../config/config';
+
+function createExtendedClient() {
+  const base = new PrismaClient({
+    log: config.server.nodeEnv === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  });
+
+  return base.$extends(
+    tenantExtension({
+      scoped: ['Otp', 'RefreshToken'],
+      global: ['User', 'Role'],
+      entityScoped: [],
+    }),
+  );
+}
+
+export type ExtendedPrismaClient = ReturnType<typeof createExtendedClient>;
 
 class DatabaseService {
   private static instance: DatabaseService;
-  public prisma: PrismaClient;
+  public prisma: ExtendedPrismaClient;
 
   private constructor() {
-    this.prisma = new PrismaClient({
-      log: config.server.nodeEnv === 'development' ? ['query', 'error', 'warn'] : ['error'],
-    });
+    this.prisma = createExtendedClient();
   }
 
   public static getInstance(): DatabaseService {
@@ -21,30 +36,30 @@ class DatabaseService {
 
   public async connect(): Promise<void> {
     try {
-      await this.prisma.$connect();
-      console.log('✅ Auth Database connected successfully');
+      await (this.prisma as any).$connect();
+      logger.info('Auth database connected');
     } catch (error) {
-      console.error('❌ Auth Database connection failed:', error);
+      logger.error('Auth database connection failed', { error });
       throw error;
     }
   }
 
   public async disconnect(): Promise<void> {
     try {
-      await this.prisma.$disconnect();
-      console.log('✅ Auth Database disconnected successfully');
+      await (this.prisma as any).$disconnect();
+      logger.info('Auth database disconnected');
     } catch (error) {
-      console.error('❌ Auth Database disconnection failed:', error);
+      logger.error('Auth database disconnection failed', { error });
       throw error;
     }
   }
 
   public async healthCheck(): Promise<boolean> {
     try {
-      await this.prisma.$queryRaw`SELECT 1`;
+      await (this.prisma as any).$queryRaw`SELECT 1`;
       return true;
     } catch (error) {
-      console.error('❌ Auth Database health check failed:', error);
+      logger.error('Auth database health check failed', { error });
       return false;
     }
   }

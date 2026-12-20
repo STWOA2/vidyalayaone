@@ -1,15 +1,18 @@
 import axios from 'axios';
 import config from '../config/config';
+import { logger } from '@noviq/logger';
+
 
 interface CreateUserRequest {
   username: string;
   email: string;
   phone: string;
   password: string;
-  firstName: string;
-  lastName: string;
+  firstNameEn: string;
+  lastNameEn: string;
   schoolId: string;
   roleName?: string;
+  contextToken?: string;
 }
 
 interface CreateUserResponse {
@@ -19,8 +22,8 @@ interface CreateUserResponse {
       id: string;
       username: string;
       email: string;
-      firstName: string;
-      lastName: string;
+      firstNameEn: string;
+      lastNameEn: string;
       schoolId: string;
       isActive: boolean;
     };
@@ -40,32 +43,29 @@ export class AuthService {
     this.timeout = config.services.auth.timeout;
   }
 
-  /**
-   * Create a new user in the auth service for student
-   */
   async createUserForStudent(userData: CreateUserRequest): Promise<CreateUserResponse> {
     try {
       const response = await axios.post(
         `${this.baseUrl}/api/v1/internal/create-user-for-student`,
         {
           ...userData,
-          roleName: userData.roleName || 'STUDENT', // Default to STUDENT role
+          roleName: userData.roleName || 'STUDENT',
         },
         {
           timeout: this.timeout,
           headers: {
             'Content-Type': 'application/json',
-            'X-Internal-Request': 'true', // Mark as internal service request
+            'x-internal-request': 'true',
+            ...(userData.contextToken && { 'x-context-token': userData.contextToken }),
           },
         }
       );
 
       return response.data;
     } catch (error) {
-      console.error('❌ Failed to create user in auth service:', error);
-      
+      logger.error('Failed to create student user in auth service', { error });
+
       if (axios.isAxiosError(error)) {
-        // Return structured error response
         return {
           success: false,
           error: {
@@ -85,32 +85,29 @@ export class AuthService {
     }
   }
 
-  /**
-   * Create a new user in the auth service for teacher
-   */
   async createUserForTeacher(userData: CreateUserRequest): Promise<CreateUserResponse> {
     try {
       const response = await axios.post(
         `${this.baseUrl}/api/v1/internal/create-user-for-teacher`,
         {
           ...userData,
-          roleName: userData.roleName || 'TEACHER', // Default to TEACHER role
+          roleName: userData.roleName || 'TEACHER',
         },
         {
           timeout: this.timeout,
           headers: {
             'Content-Type': 'application/json',
-            'X-Internal-Request': 'true', // Mark as internal service request
+            'x-internal-request': 'true',
+            ...(userData.contextToken && { 'x-context-token': userData.contextToken }),
           },
         }
       );
 
       return response.data;
     } catch (error) {
-      console.error('❌ Failed to create user in auth service:', error);
-      
+      logger.error('Failed to create teacher user in auth service', { error });
+
       if (axios.isAxiosError(error)) {
-        // Return structured error response
         return {
           success: false,
           error: {
@@ -130,24 +127,22 @@ export class AuthService {
     }
   }
 
-  /**
-   * Delete a user from auth service (for rollback scenarios)
-   */
-  async deleteUser(userId: string): Promise<{ success: boolean }> {
+  async deleteUser(userId: string, contextToken?: string): Promise<{ success: boolean }> {
     try {
       await axios.delete(
         `${this.baseUrl}/api/v1/internal/users/${userId}`,
         {
           timeout: this.timeout,
           headers: {
-            'X-Internal-Request': 'true',
+            'x-internal-request': 'true',
+            ...(contextToken && { 'x-context-token': contextToken }),
           },
         }
       );
 
       return { success: true };
     } catch (error) {
-      console.error('❌ Failed to delete user from auth service:', error);
+      logger.error('Failed to delete user from auth service', { error });
       return { success: false };
     }
   }

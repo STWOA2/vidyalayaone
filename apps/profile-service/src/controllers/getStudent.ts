@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import axios from 'axios';
 import config from '../config/config';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -11,7 +11,6 @@ export async function getStudent(req: Request, res: Response) {
   try {
     const { id } = req.params;
 
-    // Validate student ID parameter
     if (!id) {
       res.status(400).json({
         success: false,
@@ -21,34 +20,22 @@ export async function getStudent(req: Request, res: Response) {
       return;
     }
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow access in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims || !claims.schoolId) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Student access is only allowed in school context' },
+        error: { message: 'Authentication with school context required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
+    const schoolId = claims.schoolId;
 
-    // Check permissions
-    if (!hasPermission(PERMISSIONS.STUDENT.VIEW, user)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.VIEW)) {
       res.status(403).json({
         success: false,
-        error: { message: 'You do not have permission to view student records' },
+        error: { message: 'Insufficient permissions to view student records' },
         timestamp: new Date().toISOString()
       });
       return;
@@ -161,8 +148,8 @@ export async function getStudent(req: Request, res: Response) {
     });
 
   } catch (error) {
-    console.error('Error fetching student:', error);
-    
+    logger.error('Error fetching student', { error });
+
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching student' },

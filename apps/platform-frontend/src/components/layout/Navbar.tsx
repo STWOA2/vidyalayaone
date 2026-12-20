@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
-import { authAPI } from '@/lib/api';
+import { authAPI, canManageGlobalSubjects, canManageAllSchoolFees } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 
 const Navbar = () => {
@@ -11,6 +11,8 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const { isAuthenticated, user, logout } = useAuthStore();
   const location = useLocation();
+  const showAdminSubjects = isAuthenticated && canManageGlobalSubjects(user);
+  const showAdminFees = isAuthenticated && canManageAllSchoolFees(user);
 
   // Handle scroll effect for navbar background
   useEffect(() => {
@@ -60,7 +62,7 @@ const Navbar = () => {
             <div className="p-2 bg-primary/10 rounded-xl group-hover:bg-primary/20 transition-colors duration-300">
               <GraduationCap className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-xl font-semibold text-foreground tracking-tight">VidyalayaOne</span>
+            <span className="text-xl font-semibold text-foreground tracking-tight">NOVIQ</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -84,6 +86,16 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated ? (
               <>
+                {showAdminSubjects && (
+                  <Button asChild variant="ghost" size="default" className="rounded-full text-base px-6 py-3">
+                    <Link to="/admin/subjects">Subjects</Link>
+                  </Button>
+                )}
+                {showAdminFees && (
+                  <Button asChild variant="ghost" size="default" className="rounded-full text-base px-6 py-3">
+                    <Link to="/admin/fees">Fees</Link>
+                  </Button>
+                )}
                 <Button asChild variant="outline" size="default" className="rounded-full border-border/50 hover:border-border text-base px-6 py-3">
                   <Link to="/dashboard">Your School</Link>
                 </Button>
@@ -139,6 +151,20 @@ const Navbar = () => {
               <div className="pt-6 space-y-4 border-t border-border/30">
                 {isAuthenticated ? (
                   <>
+                    {showAdminSubjects && (
+                      <Button asChild variant="ghost" className="w-full rounded-xl py-4 text-base">
+                        <Link to="/admin/subjects" onClick={() => setIsOpen(false)}>
+                          Manage Subjects
+                        </Link>
+                      </Button>
+                    )}
+                    {showAdminFees && (
+                      <Button asChild variant="ghost" className="w-full rounded-xl py-4 text-base">
+                        <Link to="/admin/fees" onClick={() => setIsOpen(false)}>
+                          Manage Fees
+                        </Link>
+                      </Button>
+                    )}
                     <Button asChild variant="outline" className="w-full rounded-xl py-4 text-base">
                       <Link to="/dashboard" onClick={() => setIsOpen(false)}>
                         Your School

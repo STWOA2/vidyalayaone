@@ -1,14 +1,15 @@
 {
-  "name": "@vidyalayaone/common-utils",
+  "name": "@noviq/common-utils",
   "version": "1.0.0",
-  "description": "Shared utilities for vidyalayaone services",
+  "description": "Shared utilities for noviq services",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "prepublish": "pnpm build"
+    "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@noviq/tenant-extension": "workspace:*",
     "express": "^5.1.0",
     "zod": "^4.0.5"
   },

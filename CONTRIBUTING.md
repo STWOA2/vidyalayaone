@@ -1,12 +1,12 @@
-# Contributing to VidyalayaOne
+# Contributing to NOVIQ
 
 First off, thank you for considering contributing! 🎉  
 
-VidyalayaOne is an open-source school management system built with a **microservices architecture**. We welcome contributions of all sizes, whether it’s fixing a bug, improving documentation, or adding new features.
+NOVIQ is an open-source school management system built with a **microservices architecture**. We welcome contributions of all sizes, whether it’s fixing a bug, improving documentation, or adding new features.
 
 ## Why Contribute
 
-VidyalayaOne aims to make school management simple, scalable, and accessible.  
+NOVIQ aims to make school management simple, scalable, and accessible.  
 Your contribution — whether a bug fix, new feature, or doc update — helps us get closer to a system that **will be used by real schools**.
 
 All contributors **will be acknowledged** in the [README](./README.md) once their work is merged.
@@ -16,7 +16,7 @@ This project is great if you:
 - Like a **moderate challenge** — not too complex, not too basic.  
 - Want hands-on experience with **frontend, backend, DevOps, and microservices**.  
 
-Every contribution counts. Join in and help shape VidyalayaOne.
+Every contribution counts. Join in and help shape NOVIQ.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Every contribution counts. Join in and help shape VidyalayaOne.
 
 ## How to Contribute
 
-There are several ways to contribute to VidyalayaOne:
+There are several ways to contribute to NOVIQ:
 
 - **Bug reports:** Identify and report issues you encounter.
 - **Code contributions:** Implement new features, fix bugs, or improve existing functionality.
@@ -63,7 +63,7 @@ Report issues via the [GitHub Issues](https://github.com/vidyalayaone/vidyalayao
 
 ## Setting up the Development Environment
 
-See [setup/SETUP.md](setup/SETUP.md) for detailed instructions on setting up VidyalayaOne locally, including:
+See [setup/SETUP.md](setup/SETUP.md) for detailed instructions on setting up NOVIQ locally, including:
 
 - Installing dependencies via `pnpm`  
 - Running backend services  
@@ -77,8 +77,8 @@ Here are common Git commands to get you started quickly:
 ### 1. Fork & Clone
 ```bash
 # Fork the repository on GitHub first, then:
-git clone https://github.com/<your-username>/vidyalayaone.git
-cd vidyalayaone
+git clone https://github.com/<your-username>/noviq.git
+cd noviq
 ````
 
 ### 2. Add Original Repo as Upstream
@@ -124,4 +124,4 @@ git push origin your-branch-name
 
 All contributors are expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md) to maintain a welcoming and inclusive community.
 
-Thank you for helping make VidyalayaOne better! 🚀
+Thank you for helping make NOVIQ better! 🚀

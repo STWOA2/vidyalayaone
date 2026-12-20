@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { useAuthStore } from '@/store/authStore';
 import { useUIStore } from '@/store/uiStore';
+import { AcademicYearPicker } from './AcademicYearPicker';
 import { getUserFullName, getUserInitials, getRoleDisplayName } from '@/utils/auth';
 
 const Topbar: React.FC = () => {
@@ -75,6 +76,9 @@ const Topbar: React.FC = () => {
           >
             <Search className="w-4 h-4" />
           </Button>
+
+          {/* Academic year */}
+          <AcademicYearPicker />
 
           {/* Notifications */}
           <Button

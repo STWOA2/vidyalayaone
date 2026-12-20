@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
-import { getSchoolContext, getUser } from '@vidyalayaone/common-utils';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import DatabaseService from '../services/database';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
+import { logger } from '@noviq/logger';
 import axios from 'axios';
 import config from '../config/config';
 
@@ -20,11 +20,7 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
       return;
     }
 
-    const userData = getUser(req);
-    const { context } = getSchoolContext(req);
-
-    // Check permissions
-    if (!await hasPermission(PERMISSIONS.STUDENT.VIEW, userData)) {
+    if (!hasPermission(PERMISSIONS.STUDENT.VIEW)) {
       res.status(403).json({
         success: false,
         error: { message: 'Forbidden: You do not have permission to view students' },
@@ -33,23 +29,15 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
       return;
     }
 
-    // Verify section exists
     const section = await prisma.section.findFirst({
       where: {
         id: sectionId,
-        classId: classId,
-        class: {
-          schoolId: schoolId
-        }
+        classId,
+        class: { schoolId }
       },
       include: {
         class: {
-          select: {
-            id: true,
-            name: true,
-            academicYear: true,
-            schoolId: true
-          }
+          select: { id: true, name: true, academicYear: true, schoolId: true }
         }
       }
     });
@@ -64,22 +52,18 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
     }
 
     try {
-      // Call profile service to get students for this section
+      const contextToken = req.headers['x-context-token'] as string | undefined;
       const profileServiceUrl = config.services.profile.url;
       const studentsResponse = await axios.get(
         `${profileServiceUrl}/api/v1/profile/schools/students`,
         {
           params: {
-            schoolId: schoolId,
-            classId: classId,
-            sectionId: sectionId,
+            schoolId,
+            classId,
+            sectionId,
             academicYear: section.class.academicYear
           },
-          headers: {
-            'Authorization': req.headers.authorization,
-            'x-context': 'school',
-            'x-school-id': schoolId
-          },
+          headers: contextToken ? { 'x-context-token': contextToken } : {},
           timeout: config.services.profile.timeout
         }
       );
@@ -89,10 +73,7 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
           success: true,
           data: {
             students: studentsResponse.data.data.students || [],
-            section: {
-              id: section.id,
-              name: section.name
-            },
+            section: { id: section.id, name: section.name },
             class: {
               id: section.class.id,
               name: section.class.name,
@@ -105,19 +86,14 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
       } else {
         throw new Error('Profile service returned unsuccessful response');
       }
-
     } catch (profileServiceError: any) {
-      console.warn('Failed to fetch students from profile service:', profileServiceError.message);
-      
-      // Return empty students list with section info when profile service is unavailable
+      logger.warn('Failed to fetch students from profile service', { error: profileServiceError.message });
+
       res.status(200).json({
         success: true,
         data: {
           students: [],
-          section: {
-            id: section.id,
-            name: section.name
-          },
+          section: { id: section.id, name: section.name },
           class: {
             id: section.class.id,
             name: section.class.name,
@@ -129,10 +105,8 @@ export async function getSectionStudents(req: Request, res: Response): Promise<v
         timestamp: new Date().toISOString()
       });
     }
-
   } catch (error: any) {
-    console.error('Error fetching section students:', error);
-    
+    logger.error('Error fetching section students', { error });
     res.status(500).json({
       success: false,
       error: { message: 'Internal server error while fetching section students' },

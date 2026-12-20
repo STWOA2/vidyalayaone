@@ -1,22 +1,28 @@
 import { Request, Response } from 'express';
-import DatabaseService from "../services/database";
+import DatabaseService from '../services/database';
+import { logger } from '@noviq/logger';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 
 const { prisma } = DatabaseService;
 
 export async function getGlobalSubjects(req: Request, res: Response): Promise<void> {
   try {
-    // Get all global subjects (all subjects in the system)
-    const globalSubjects = await prisma.subject.findMany({
+    // Platform admins also get how many classes (across all schools) use each subject,
+    // so the admin page can tell which subjects are safe to delete.
+    const includeUsage = hasPermission(PERMISSIONS.SUBJECT.MANAGE_GLOBAL);
+    const rows = await prisma.subject.findMany({
       select: {
         id: true,
         name: true,
         code: true,
-        description: true
+        description: true,
+        ...(includeUsage && { _count: { select: { classes: true } } }),
       },
-      orderBy: [
-        { name: 'asc' }
-      ]
+      orderBy: [{ name: 'asc' }]
     });
+    const globalSubjects = rows.map(({ _count, ...subject }: any) =>
+      includeUsage ? { ...subject, classCount: _count?.classes ?? 0 } : subject,
+    );
 
     res.status(200).json({
       success: true,
@@ -27,11 +33,9 @@ export async function getGlobalSubjects(req: Request, res: Response): Promise<vo
       message: 'Global subjects retrieved successfully',
       timestamp: new Date().toISOString()
     });
-
   } catch (error: any) {
-    console.error('Error fetching global subjects:', error);
+    logger.error('Error fetching global subjects', { error });
 
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       res.status(400).json({
         success: false,

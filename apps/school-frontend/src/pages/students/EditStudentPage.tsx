@@ -20,10 +20,21 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { getStudentById, updateStudent } from '@/api/api';
-import type { ProfileServiceStudent, CreateStudentRequest } from '@/api/types';
+import type { ProfileServiceStudent, ProfileServiceGuardian, CreateStudentRequest } from '@/api/types';
 import toast from 'react-hot-toast';
 import { useClassesStore } from '@/store/classesStore';
 import { useAuthStore } from '@/store/authStore';
+import { useAcademicYear } from '@/store/academicYearStore';
+import {
+  ParentVisaEmploymentFields,
+  VisaSponsorField,
+  parentVisaEmploymentSchemaFields,
+  type ParentRole,
+} from '@/components/admission/ParentVisaEmploymentFields';
+import { normalizeResidenceVisaNumber, normalizeUaePhone } from '@/utils/uae';
+
+const PARENT_ROLES: ParentRole[] = ['father', 'mother', 'guardian'];
+const DETAIL_KEYS = ['VisaNumber', 'VisaExpiry', 'EmployerName', 'JobTitle', 'WorkPhone'] as const;
 
 // Updated schema to match Basic Information tab fields
 const editStudentSchema = z.object({
@@ -57,6 +68,10 @@ const editStudentSchema = z.object({
   guardianName: z.string().optional(),
   guardianPhone: z.string().optional(),
   guardianOccupation: z.string().optional(),
+
+  // Residence visa and employer details (optional); NONE clears the stored visa sponsor
+  ...parentVisaEmploymentSchemaFields,
+  visaSponsor: z.enum(['FATHER', 'MOTHER', 'GUARDIAN', 'NONE']).optional(),
 });
 
 type EditStudentFormData = z.infer<typeof editStudentSchema>;
@@ -71,6 +86,7 @@ const EditStudentPage: React.FC = () => {
 
   // Auth and classes store
   const { school } = useAuthStore();
+  const academicYear = useAcademicYear();
   const classesFromStore = useClassesStore(state => state.classes);
   const fetchClassesAndSections = useClassesStore(state => state.fetchClassesAndSections);
   const classesStoreLoading = useClassesStore(state => state.isLoading);
@@ -85,8 +101,8 @@ const EditStudentPage: React.FC = () => {
   // Fetch classes and sections for the current school
   React.useEffect(() => {
     if (!school?.id) return;
-    fetchClassesAndSections(school.id, '2025-26').catch(console.error);
-  }, [school?.id, fetchClassesAndSections]);
+    fetchClassesAndSections(school.id, academicYear).catch(console.error);
+  }, [school?.id, academicYear, fetchClassesAndSections]);
 
   const form = useForm<EditStudentFormData>({
     resolver: zodResolver(editStudentSchema as any),
@@ -114,6 +130,22 @@ const EditStudentPage: React.FC = () => {
       guardianName: '',
       guardianPhone: '',
       guardianOccupation: '',
+      fatherVisaNumber: '',
+      fatherVisaExpiry: '',
+      fatherEmployerName: '',
+      fatherJobTitle: '',
+      fatherWorkPhone: '',
+      motherVisaNumber: '',
+      motherVisaExpiry: '',
+      motherEmployerName: '',
+      motherJobTitle: '',
+      motherWorkPhone: '',
+      guardianVisaNumber: '',
+      guardianVisaExpiry: '',
+      guardianEmployerName: '',
+      guardianJobTitle: '',
+      guardianWorkPhone: '',
+      visaSponsor: undefined,
     },
   });
   
@@ -160,13 +192,34 @@ const EditStudentPage: React.FC = () => {
     return motherRelation?.guardian || null;
   };
 
-  const getGuardian = (student: ProfileServiceStudent) => {
-    const guardianRelation = student.guardians.find(sg => 
-      sg.relation?.toLowerCase() === 'guardian' ||
-      sg.relation?.toLowerCase() === 'other'
-    );
-    return guardianRelation?.guardian || null;
+  // The guardian is whoever is linked other than the father and mother (relation GUARDIAN, Other, Uncle, ...)
+  const getGuardianLink = (student: ProfileServiceStudent) =>
+    student.guardians.find(sg => {
+      const relation = sg.relation?.toLowerCase();
+      return relation !== 'father' && relation !== 'mother';
+    });
+
+  const getGuardian = (student: ProfileServiceStudent) => getGuardianLink(student)?.guardian || null;
+
+  const fullName = (person: ProfileServiceGuardian | null) =>
+    person ? `${person.firstNameEn ?? person.firstName ?? ''} ${person.lastNameEn ?? person.lastName ?? ''}`.trim() : '';
+
+  const getVisaSponsor = (student: ProfileServiceStudent): EditStudentFormData['visaSponsor'] => {
+    const relation = student.guardians.find(sg => sg.isVisaSponsor)?.relation?.toLowerCase();
+    if (!relation) return undefined;
+    if (relation === 'father') return 'FATHER';
+    if (relation === 'mother') return 'MOTHER';
+    return 'GUARDIAN';
   };
+
+  // Visa/employer values of one person, keyed as the form fields (fatherVisaNumber, ...)
+  const detailValues = (who: ParentRole, person: ProfileServiceGuardian | null) => ({
+    [`${who}VisaNumber`]: person?.residenceVisaNumber || '',
+    [`${who}VisaExpiry`]: person?.residenceVisaExpiry ? person.residenceVisaExpiry.split('T')[0] : '',
+    [`${who}EmployerName`]: person?.employerName || '',
+    [`${who}JobTitle`]: person?.jobTitle || '',
+    [`${who}WorkPhone`]: person?.workPhone || '',
+  });
 
   const getCurrentEnrollment = (student: ProfileServiceStudent) => {
     return student.enrollments.find(enrollment => enrollment.isCurrent) || student.enrollments[0];
@@ -219,13 +272,17 @@ const EditStudentPage: React.FC = () => {
             address: getAddressString(fetchedStudent),
             phoneNumber: getContactPhone(fetchedStudent),
             emailAddress: getContactEmail(fetchedStudent),
-            fatherName: father ? `${father.firstName} ${father.lastName}`.trim() : '',
+            fatherName: fullName(father),
             fatherPhone: father?.phone || '',
-            motherName: mother ? `${mother.firstName} ${mother.lastName}`.trim() : '',
+            motherName: fullName(mother),
             motherPhone: mother?.phone || '',
-            guardianName: guardian ? `${guardian.firstName} ${guardian.lastName}`.trim() : '',
+            guardianName: fullName(guardian),
             guardianPhone: guardian?.phone || '',
             guardianOccupation: guardian?.metaData?.occupation || '',
+            ...detailValues('father', father),
+            ...detailValues('mother', mother),
+            ...detailValues('guardian', guardian),
+            visaSponsor: getVisaSponsor(fetchedStudent),
           });
         } else {
           toast.error('Student not found');
@@ -276,8 +333,8 @@ const EditStudentPage: React.FC = () => {
       // Transform form data to match backend API structure
       const updateStudentData: Partial<CreateStudentRequest> = {
         // Basic student info
-        firstName: data.firstName,
-        lastName: data.lastName,
+        firstNameEn: data.firstName,
+        lastNameEn: data.lastName,
         admissionNumber: data.admissionNumber,
         bloodGroup: data.bloodGroup,
         category: data.category,
@@ -298,7 +355,7 @@ const EditStudentPage: React.FC = () => {
         // Contact info - preserve existing contact structure
         contactInfo: {
           ...student.contactInfo,
-          phone: data.phoneNumber,
+          primaryPhone: data.phoneNumber,
           email: data.emailAddress,
         },
         
@@ -310,14 +367,31 @@ const EditStudentPage: React.FC = () => {
       
       // Update parent/guardian info if present
       if (data.fatherName || data.motherName || data.guardianName) {
+        // Every visa/employer field is sent: an empty one clears the stored value
+        const values = data as Record<string, string | undefined>;
+        const details: Record<string, string> = {};
+        for (const who of PARENT_ROLES) {
+          for (const key of DETAIL_KEYS) {
+            const value = values[`${who}${key}`]?.trim() ?? '';
+            details[`${who}${key}`] =
+              !value ? ''
+              : key === 'VisaNumber' ? normalizeResidenceVisaNumber(value) ?? value
+              : key === 'WorkPhone' ? normalizeUaePhone(value) ?? value
+              : value;
+          }
+        }
+
         updateStudentData.parentInfo = {
+          ...details,
           fatherName: data.fatherName || '',
           fatherPhone: data.fatherPhone,
           motherName: data.motherName || '',
           motherPhone: data.motherPhone,
           guardianName: data.guardianName,
           guardianPhone: data.guardianPhone,
-          guardianRelation: 'Other',
+          // Keep the stored relation so the existing guardian is updated, not linked again
+          guardianRelation: getGuardianLink(student)?.relation || 'Other',
+          ...(data.visaSponsor ? { visaSponsor: data.visaSponsor } : {}),
         };
       }
 
@@ -780,6 +854,7 @@ const EditStudentPage: React.FC = () => {
                         )}
                       />
                     </div>
+                    <ParentVisaEmploymentFields control={form.control} who="father" />
                   </div>
 
                   {/* Mother's Information */}
@@ -813,6 +888,7 @@ const EditStudentPage: React.FC = () => {
                         )}
                       />
                     </div>
+                    <ParentVisaEmploymentFields control={form.control} who="mother" />
                   </div>
 
                   {/* Guardian's Information */}
@@ -859,6 +935,13 @@ const EditStudentPage: React.FC = () => {
                         )}
                       />
                     </div>
+                    <ParentVisaEmploymentFields control={form.control} who="guardian" />
+                  </div>
+
+                  {/* Visa sponsor */}
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-gray-700 border-b pb-1">Visa Sponsor</h4>
+                    <VisaSponsorField control={form.control} allowNone />
                   </div>
                 </CardContent>
               </Card>

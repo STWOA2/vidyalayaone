@@ -3,10 +3,18 @@
 // Profile Service Student interfaces (from backend Prisma schema)
 export interface ProfileServiceGuardian {
   id: string;
-  firstName: string;
-  lastName: string;
+  firstName?: string;
+  lastName?: string;
+  firstNameEn?: string; // as the profile service returns it
+  lastNameEn?: string;
   phone?: string;
   email?: string;
+  emiratesId?: string | null;
+  residenceVisaNumber?: string | null;
+  residenceVisaExpiry?: string | null; // ISO date
+  employerName?: string | null;
+  jobTitle?: string | null;
+  workPhone?: string | null;
   address?: any;
   metaData?: any;
 }
@@ -14,6 +22,7 @@ export interface ProfileServiceGuardian {
 export interface ProfileServiceStudentGuardian {
   id: string;
   relation?: string;
+  isVisaSponsor?: boolean;
   guardian: ProfileServiceGuardian;
   metaData?: any;
 }
@@ -631,8 +640,9 @@ export interface ResetPasswordRequest {
 // Student creation request interface
 export interface CreateStudentRequest {
   // Basic student information (no userId - will be created internally)
-  firstName: string;
-  lastName: string;
+  firstNameEn: string;
+  lastNameEn: string;
+  emiratesId: string; // 784-YYYY-NNNNNNN-C
   admissionNumber: string;
   bloodGroup?: string;
   category?: string;
@@ -643,8 +653,8 @@ export interface CreateStudentRequest {
   address?: {
     street?: string;
     city?: string;
-    state?: string;
-    pincode?: string;
+    emirate?: string;
+    poBox?: string;
     country?: string;
   };
   contactInfo: {
@@ -657,10 +667,29 @@ export interface CreateStudentRequest {
   parentInfo?: {
     fatherName: string;
     fatherPhone?: string;
+    fatherEmiratesId?: string;
     motherName: string;
     motherPhone?: string;
+    motherEmiratesId?: string;
     guardianName?: string;
     guardianPhone?: string;
+    guardianEmiratesId?: string;
+    fatherVisaNumber?: string; // 201/2023/1234567
+    fatherVisaExpiry?: string; // YYYY-MM-DD
+    fatherEmployerName?: string;
+    fatherJobTitle?: string;
+    fatherWorkPhone?: string;
+    motherVisaNumber?: string; // 201/2023/1234567
+    motherVisaExpiry?: string; // YYYY-MM-DD
+    motherEmployerName?: string;
+    motherJobTitle?: string;
+    motherWorkPhone?: string;
+    guardianVisaNumber?: string; // 201/2023/1234567
+    guardianVisaExpiry?: string; // YYYY-MM-DD
+    guardianEmployerName?: string;
+    guardianJobTitle?: string;
+    guardianWorkPhone?: string;
+    visaSponsor?: 'FATHER' | 'MOTHER' | 'GUARDIAN' | 'NONE'; // NONE: on update only, clears the sponsor
     guardianRelation?: string;
   };
   
@@ -684,8 +713,9 @@ export interface CreateStudentRequest {
 // Student application request without class enrollment
 export interface CreateStudentApplicationRequest {
   // Basic student information (no userId - will be created internally)
-  firstName: string;
-  lastName: string;
+  firstNameEn: string;
+  lastNameEn: string;
+  emiratesId: string; // 784-YYYY-NNNNNNN-C
   admissionNumber?: string;
   bloodGroup?: string;
   category?: string;
@@ -696,8 +726,8 @@ export interface CreateStudentApplicationRequest {
   address?: {
     street?: string;
     city?: string;
-    state?: string;
-    pincode?: string;
+    emirate?: string;
+    poBox?: string;
     country?: string;
   };
   contactInfo: {
@@ -710,10 +740,29 @@ export interface CreateStudentApplicationRequest {
   parentInfo?: {
     fatherName: string;
     fatherPhone?: string;
+    fatherEmiratesId?: string;
     motherName: string;
     motherPhone?: string;
+    motherEmiratesId?: string;
     guardianName?: string;
     guardianPhone?: string;
+    guardianEmiratesId?: string;
+    fatherVisaNumber?: string; // 201/2023/1234567
+    fatherVisaExpiry?: string; // YYYY-MM-DD
+    fatherEmployerName?: string;
+    fatherJobTitle?: string;
+    fatherWorkPhone?: string;
+    motherVisaNumber?: string; // 201/2023/1234567
+    motherVisaExpiry?: string; // YYYY-MM-DD
+    motherEmployerName?: string;
+    motherJobTitle?: string;
+    motherWorkPhone?: string;
+    guardianVisaNumber?: string; // 201/2023/1234567
+    guardianVisaExpiry?: string; // YYYY-MM-DD
+    guardianEmployerName?: string;
+    guardianJobTitle?: string;
+    guardianWorkPhone?: string;
+    visaSponsor?: 'FATHER' | 'MOTHER' | 'GUARDIAN';
     guardianRelation?: string;
   };
   
@@ -800,8 +849,8 @@ export interface SchoolSubjectsResponse {
 
 // Profile Service: Create teacher request and response
 export interface CreateTeacherRequest {
-  firstName: string;
-  lastName: string;
+  firstNameEn: string;
+  lastNameEn: string;
   employeeId: string;
   phoneNumber: string;
   email: string;

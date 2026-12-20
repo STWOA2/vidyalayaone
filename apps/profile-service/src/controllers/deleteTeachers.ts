@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { deleteTeachersSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { authService } from '../services/authService';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
@@ -28,30 +29,19 @@ export const deleteTeachers = async (req: Request, res: Response) => {
     
     const { teacherIds } = validation.data;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow admin users to delete teachers and only in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims || !claims.schoolId) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Teacher deletion is only allowed in school context' },
+        error: { message: 'Authentication with school context required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    if (!schoolId) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'School ID is required from context' },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
+    const schoolId = claims.schoolId;
 
-    if (!hasPermission(PERMISSIONS.TEACHER.DELETE, user)) {
+    if (!hasPermission(PERMISSIONS.TEACHER.DELETE)) {
       res.status(403).json({
         success: false,
         error: { message: 'User does not have permission to delete teachers' },
@@ -69,8 +59,8 @@ export const deleteTeachers = async (req: Request, res: Response) => {
       select: {
         id: true,
         userId: true,
-        firstName: true,
-        lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
         employeeId: true,
         subjectIds: true,
         // Get document count
@@ -107,60 +97,37 @@ export const deleteTeachers = async (req: Request, res: Response) => {
     // Process each teacher deletion
     for (const teacher of teachersToDelete) {
       try {
-        console.log(`🗑️ Starting deletion process for teacher: ${teacher.firstName} ${teacher.lastName} (${teacher.employeeId})`);
+        logger.info('Starting teacher deletion', { teacherId: teacher.id, employeeId: teacher.employeeId });
 
-        // Check if teacher has subject assignments
-        const hasSubjectAssignments = teacher.subjectIds && teacher.subjectIds.length > 0;
-        if (hasSubjectAssignments) {
-          console.log(`⚠️ Teacher ${teacher.id} has ${teacher.subjectIds.length} subject assignments that will be removed`);
-        }
-
-        // Check if teacher has documents
-        const hasDocuments = teacher._count.documents > 0;
-        if (hasDocuments) {
-          console.log(`📄 Teacher ${teacher.id} has ${teacher._count.documents} documents that will be deleted`);
-        }
-
-        // Delete teacher and related data in a transaction
         await prisma.$transaction(async (tx: any) => {
-          // 1. Delete any teacher documents (will cascade automatically due to onDelete: Cascade)
-          console.log(`📄 Deleting documents for teacher ${teacher.id}`);
-          // Documents will be automatically deleted due to CASCADE relationship
-          
-          // 2. Delete the teacher record (this will also cascade delete documents)
-          console.log(`👨‍🏫 Deleting teacher ${teacher.id}`);
           await tx.teacher.delete({
             where: { id: teacher.id }
           });
         });
 
-        // 3. Delete user from auth service (outside transaction)
-        console.log(`🔐 Deleting user ${teacher.userId} from auth service`);
         try {
-          const userDeleteResult = await authService.deleteUser(teacher.userId);
+          const userDeleteResult = await authService.deleteUser(teacher.userId, req.headers['x-context-token'] as string | undefined);
           if (userDeleteResult.success) {
             deleteResult.deletedUsers.push(teacher.userId);
-            console.log(`✅ Successfully deleted user ${teacher.userId} from auth service`);
           } else {
             deleteResult.failedUserDeletions.push({
               userId: teacher.userId,
               error: 'Failed to delete user from auth service'
             });
-            console.error(`❌ Failed to delete user ${teacher.userId} from auth service`);
+            logger.error('Failed to delete user from auth service', { userId: teacher.userId });
           }
         } catch (userDeleteError) {
           deleteResult.failedUserDeletions.push({
             userId: teacher.userId,
             error: 'Error occurred while deleting user from auth service'
           });
-          console.error(`❌ Error deleting user ${teacher.userId} from auth service:`, userDeleteError);
+          logger.error('Error deleting user from auth service', { userId: teacher.userId, error: userDeleteError });
         }
 
         deleteResult.deletedTeachers.push(teacher.id);
-        console.log(`✅ Successfully deleted teacher: ${teacher.firstName} ${teacher.lastName} (${teacher.employeeId})`);
 
       } catch (teacherDeleteError) {
-        console.error(`❌ Failed to delete teacher ${teacher.id}:`, teacherDeleteError);
+        logger.error('Failed to delete teacher', { teacherId: teacher.id, error: teacherDeleteError });
         deleteResult.failedDeletions.push({
           teacherId: teacher.id,
           error: teacherDeleteError instanceof Error ? teacherDeleteError.message : 'Unknown error occurred'
@@ -191,7 +158,7 @@ export const deleteTeachers = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error('❌ Error in deleteTeachers controller:', error);
+    logger.error('Error in deleteTeachers controller', { error });
     
     res.status(500).json({
       success: false,

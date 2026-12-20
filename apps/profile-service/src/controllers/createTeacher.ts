@@ -1,56 +1,49 @@
 import { Request, Response } from 'express';
 import DatabaseService from '../services/database';
-import { getSchoolContext, validateInput, getUser } from '@vidyalayaone/common-utils';
+import { validateInput } from '@noviq/common-utils';
 import { createTeacherSchema } from '../validations/validationSchemas';
-import { PERMISSIONS, hasPermission } from '@vidyalayaone/common-utils';
+import { PERMISSIONS, hasPermission } from '@noviq/common-utils';
 import { authService } from '../services/authService';
 import { sendTeacherCredentialsEmail } from '../services/teacherCredentialsEmail';
+import { logger } from '@noviq/logger';
 
 const { prisma } = DatabaseService;
 
-import crypto from 'crypto';
-
-// Helper function to generate username (alphanumeric, lowercase only)
-const generateUsername = (firstName: string, lastName: string, employeeId: string): string => {
-  const baseUsername = `${firstName}${lastName}${employeeId}`
+const generateUsername = (firstNameEn: string, lastNameEn: string, employeeId: string): string => {
+  const baseUsername = `${firstNameEn}${lastNameEn}${employeeId}`
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric characters
-    .substring(0, 15); // Limit to 15 characters
-  
-  // Add a random suffix to ensure uniqueness
+    .replace(/[^a-z0-9]/g, '')
+    .substring(0, 15);
   const randomSuffix = Math.floor(Math.random() * 999).toString().padStart(3, '0');
   return `${baseUsername}${randomSuffix}`;
 };
 
-// Helper function to generate temporary password
 const generateTemporaryPassword = (): string => {
   const length = 8;
   const charset = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let password = '';
-  
   for (let i = 0; i < length; i++) {
     password += charset.charAt(Math.floor(Math.random() * charset.length));
   }
-  
   return password;
 };
 
 export const createTeacher = async (req: Request, res: Response) => {
   try {
-    // Validate input
     const validation = validateInput(createTeacherSchema, req.body, res);
     if (!validation.success) return;
-    
+
     const {
-      firstName,
-      lastName,
+      firstNameEn,
+      lastNameEn,
+      firstNameAr,
+      lastNameAr,
       employeeId,
       gender,
       bloodGroup,
+      nationality,
       maritalStatus,
       dateOfBirth,
-      category,
-      religion,
       qualifications,
       experienceYears,
       joiningDate,
@@ -62,45 +55,37 @@ export const createTeacher = async (req: Request, res: Response) => {
       documents,
     } = validation.data;
 
-    // Get school context and user information
-    const { context, schoolId } = getSchoolContext(req);
-    const user = getUser(req);
-
-    // Only allow creation in school context
-    if (context !== 'school') {
-      res.status(400).json({
+    const claims = req.claims;
+    if (!claims) {
+      res.status(401).json({
         success: false,
-        error: { message: 'Teacher creation is only allowed in school context' },
+        error: { message: 'Authentication required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
+    const schoolId = claims.schoolId;
     if (!schoolId) {
       res.status(400).json({
         success: false,
-        error: { message: 'School ID is required from context' },
+        error: { message: 'School context is required' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Check permissions
-    if (!hasPermission(PERMISSIONS.TEACHER.CREATE, user)) {
+    if (!hasPermission(PERMISSIONS.TEACHER.CREATE)) {
       res.status(403).json({
         success: false,
-        error: { message: 'You do not have permission to create teachers' },
+        error: { message: 'Insufficient permissions to create teachers' },
         timestamp: new Date().toISOString()
       });
       return;
     }
 
-    // Check if employee ID already exists for this school
     const existingTeacher = await prisma.teacher.findFirst({
-      where: {
-        employeeId,
-        schoolId
-      }
+      where: { employeeId, schoolId }
     });
 
     if (existingTeacher) {
@@ -112,20 +97,20 @@ export const createTeacher = async (req: Request, res: Response) => {
       return;
     }
 
-    // Generate username and temporary password
-    const username = generateUsername(firstName, lastName, employeeId);
+    const username = generateUsername(firstNameEn, lastNameEn, employeeId);
     const temporaryPassword = generateTemporaryPassword();
 
-    // Create user in auth service
     const authResponse = await authService.createUserForTeacher({
       username,
-      email, // Required field from validation
-      phone: phoneNumber, // Required field from validation
+      email,
+      phone: phoneNumber,
       password: temporaryPassword,
-      firstName,
-      lastName,
+      firstNameEn,
+      lastNameEn,
       schoolId,
-      roleName: 'TEACHER'
+      roleName: 'TEACHER',
+      // auth-service requires the caller's context token
+      contextToken: req.headers['x-context-token'] as string | undefined,
     });
 
     if (!authResponse.success || !authResponse.data) {
@@ -139,81 +124,47 @@ export const createTeacher = async (req: Request, res: Response) => {
 
     const userId = authResponse.data.user.id;
 
-    // Create teacher profile
     const teacher = await prisma.teacher.create({
       data: {
         userId,
         employeeId,
         schoolId,
-        firstName,
-        lastName,
+        firstNameEn,
+        lastNameEn,
+        firstNameAr,
+        lastNameAr,
         gender,
         bloodGroup,
+        nationality,
         maritalStatus,
         dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
-        category,
-        religion,
         qualifications,
         experienceYears,
         joiningDate: joiningDate ? new Date(joiningDate) : undefined,
         salary,
         address,
         subjectIds: subjectIds || [],
-        metaData: {
-          phoneNumber,
-          email,
-        }
+        metaData: { phoneNumber, email },
       }
     });
 
-    // Send credentials email to teacher
     try {
       if (email) {
-        await sendTeacherCredentialsEmail(email, username, temporaryPassword);
+        await sendTeacherCredentialsEmail(email, username, temporaryPassword, req.headers['x-context-token'] as string | undefined);
       }
     } catch (emailError) {
-      console.error('Failed to send teacher credentials email:', emailError);
-      // Do not fail the request if email sending fails
+      logger.warn('Failed to send teacher credentials email', { error: emailError });
     }
-
-    // Prepare response data
-    const responseData = {
-      teacher: {
-        id: teacher.id,
-        userId: teacher.userId,
-        employeeId: teacher.employeeId,
-        schoolId: teacher.schoolId,
-        firstName: teacher.firstName,
-        lastName: teacher.lastName,
-        gender: teacher.gender,
-        bloodGroup: teacher.bloodGroup,
-        maritalStatus: teacher.maritalStatus,
-        dateOfBirth: teacher.dateOfBirth,
-        category: teacher.category,
-        religion: teacher.religion,
-        qualifications: teacher.qualifications,
-        experienceYears: teacher.experienceYears,
-        joiningDate: teacher.joiningDate,
-        salary: teacher.salary,
-        address: teacher.address,
-        subjectIds: teacher.subjectIds,
-        metaData: teacher.metaData,
-        createdAt: teacher.createdAt,
-        updatedAt: teacher.updatedAt
-      },
-    };
 
     res.status(201).json({
       success: true,
-      data: responseData,
-      message: 'Teacher created successfully',
+      data: { teacher },
       timestamp: new Date().toISOString()
     });
 
   } catch (error: any) {
-    console.error('Error creating teacher:', error);
+    logger.error('Error creating teacher', { error });
 
-    // Handle Prisma known errors
     if (error.code === 'P2002') {
       res.status(409).json({
         success: false,
@@ -223,19 +174,9 @@ export const createTeacher = async (req: Request, res: Response) => {
       return;
     }
 
-    // Handle other Prisma errors
-    if (error.code && error.code.startsWith('P')) {
-      res.status(400).json({
-        success: false,
-        error: { message: 'Database error occurred', details: error.message },
-        timestamp: new Date().toISOString()
-      });
-      return;
-    }
-
     res.status(500).json({
       success: false,
-      error: { message: 'Internal server error occurred while creating teacher' },
+      error: { message: 'Internal server error while creating teacher' },
       timestamp: new Date().toISOString()
     });
   }

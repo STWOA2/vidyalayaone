@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalayaone/school-service",
+  "name": "@noviq/school-service",
   "version": "1.0.0",
   "description": "School management service for OnlyExams",
   "main": "dist/server.js",
@@ -26,15 +26,16 @@
   "packageManager": "pnpm@10.12.1",
   "dependencies": {
     "@prisma/client": "^6.10.1",
-    "@vidyalayaone/common-middleware": "workspace:*",
-    "@vidyalayaone/common-utils": "workspace:*",
+    "@noviq/common-middleware": "workspace:*",
+    "@noviq/common-utils": "workspace:*",
+    "@noviq/context-token": "workspace:*",
+    "@noviq/logger": "workspace:*",
+    "@noviq/tenant-extension": "workspace:*",
     "axios": "^1.10.0",
-    "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "zod": "^4.0.5"
   },

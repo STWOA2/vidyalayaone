@@ -12,7 +12,7 @@ Ensure you have the following installed:
 
 ```bash
 git clone https://github.com/vidyalayaone/vidyalayaone.git
-cd vidyalayaone
+cd noviq
 ````
 
 ## 2. Install Dependencies

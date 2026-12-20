@@ -78,3 +78,56 @@ model Subject {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+// Fee structures: what a school charges per academic year, for a set of its classes. Amounts are in AED.
+model FeeStructure {
+  id              String             @id @default(uuid())
+  schoolId        String             @map("school_id")
+  name            String             @db.VarChar(150)
+  academicYear    String             @map("academic_year") @db.VarChar(20)
+  classIds        String[]           @map("class_ids")
+  paymentSchedule FeeSchedule        @default(TERM) @map("payment_schedule")
+  notes           String?            @db.Text
+  isActive        Boolean            @default(true) @map("is_active")
+  createdBy       String?            @map("created_by")
+  updatedBy       String?            @map("updated_by")
+  items           FeeStructureItem[]
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  @@unique([schoolId, academicYear, name])
+  @@index([schoolId, academicYear])
+  @@map("fee_structures")
+}
+
+model FeeStructureItem {
+  id             String       @id @default(uuid())
+  feeStructureId String       @map("fee_structure_id")
+  feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  category       FeeCategory
+  name           String       @db.VarChar(150)
+  amount         Decimal      @db.Decimal(10, 2)
+  isOptional     Boolean      @default(false) @map("is_optional")
+  dueDate        DateTime?    @map("due_date") @db.Date
+  description    String?      @db.VarChar(500)
+  sortOrder      Int          @default(0) @map("sort_order")
+
+  @@index([feeStructureId])
+  @@map("fee_structure_items")
+}
+
+enum FeeSchedule {
+  ANNUAL
+  TERM
+  MONTHLY
+}
+
+enum FeeCategory {
+  TUITION
+  REGISTRATION
+  TRANSPORT
+  BOOKS
+  UNIFORM
+  ACTIVITIES
+  EXAM
+  OTHER
+}
