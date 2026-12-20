@@ -71,6 +71,21 @@ export class ProfileService {
       };
     }
   }
+
+  /** Students linked to the user the context token belongs to (a student's own account, or their parent's). */
+  async getMyStudents(contextToken?: string): Promise<MyStudent[]> {
+    const response = await axios.get(`${this.baseUrl}/api/v1/internal/me/students`, {
+      timeout: this.timeout,
+      headers: { 'Content-Type': 'application/json', ...(contextToken ? { 'x-context-token': contextToken } : {}) },
+    });
+    return response.data?.data?.students ?? [];
+  }
+}
+
+export interface MyStudent {
+  id: string;
+  name: string;
+  enrollments: { classId: string; sectionId: string; academicYear: string; rollNumber: string | null }[];
 }
 
 export const profileService = new ProfileService();

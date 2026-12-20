@@ -23,6 +23,13 @@ import {
   deleteFeeStructure,
   listSchoolsForFees,
 } from '../controllers/feeStructures';
+import {
+  listTimetables,
+  getMyTimetables,
+  getSectionTimetable,
+  saveSectionTimetable,
+  deleteSectionTimetable,
+} from '../controllers/timetables';
 
 const router: Router = Router();
 
@@ -53,6 +60,13 @@ router.get('/fee-structures', listFeeStructures);
 router.post('/fee-structures', createFeeStructure);
 router.put('/fee-structures/:feeStructureId', updateFeeStructure);
 router.delete('/fee-structures/:feeStructureId', deleteFeeStructure);
+
+// Timetables
+router.get('/timetables', listTimetables);
+router.get('/timetables/mine', getMyTimetables);
+router.get('/timetables/sections/:sectionId', getSectionTimetable);
+router.put('/timetables/sections/:sectionId', saveSectionTimetable);
+router.delete('/timetables/sections/:sectionId', deleteSectionTimetable);
 
 // Section detail routes
 router.get('/:schoolId/classes/:classId/sections/:sectionId/details', getSectionDetails);

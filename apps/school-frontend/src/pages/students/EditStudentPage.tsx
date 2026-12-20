@@ -282,8 +282,8 @@ const EditStudentPage: React.FC = () => {
             return dateString.split('T')[0]; // Get only the date part
           };
 
-          // If we have class info and classes are loaded, find the matching class
-          if (currentEnrollment?.classId && classesFromStore.length > 0) {
+          // Remember the class even if the class list has not loaded yet; its sections show once it has
+          if (currentEnrollment?.classId) {
             setSelectedClassId(currentEnrollment.classId);
           }
           
@@ -872,7 +872,7 @@ const EditStudentPage: React.FC = () => {
                   {/* Father's Information */}
                   <div className="space-y-3">
                     <h4 className="font-medium text-gray-700 border-b pb-1">Father's Information</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="fatherName"
@@ -906,7 +906,7 @@ const EditStudentPage: React.FC = () => {
                   {/* Mother's Information */}
                   <div className="space-y-3">
                     <h4 className="font-medium text-gray-700 border-b pb-1">Mother's Information</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="motherName"
@@ -940,7 +940,7 @@ const EditStudentPage: React.FC = () => {
                   {/* Guardian's Information */}
                   <div className="space-y-3">
                     <h4 className="font-medium text-gray-700 border-b pb-1">Guardian's Information</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="guardianName"

@@ -364,15 +364,15 @@ const App: React.FC = () => {
               }
             />
 
-            {/* Timetable Routes - Admin only */}
-            {/* <Route
+            {/* Timetable: admins build section timetables; staff browse them; students and parents see their own, read-only */}
+            <Route
               path="/timetable"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.CLASS.VIEW_TIMETABLE]}>
                   <TimetablePage />
                 </ProtectedRoute>
               }
-            /> */}
+            />
 
             {/* Substitute Teacher Routes - Admin only */}
             {/* <Route

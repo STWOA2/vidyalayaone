@@ -10,9 +10,9 @@ function createExtendedClient() {
 
   return base.$extends(
     tenantExtension({
-      scoped: ['Class', 'FeeStructure'],
-      // FeeStructureItem has no schoolId: it is only reached through its (scoped) FeeStructure.
-      global: ['School', 'Subject', 'FeeStructureItem'],
+      scoped: ['Class', 'FeeStructure', 'Timetable'],
+      // FeeStructureItem and TimetableEntry have no schoolId: they are only reached through their (scoped) parent.
+      global: ['School', 'Subject', 'FeeStructureItem', 'TimetableEntry'],
       entityScoped: ['Section'],
     }),
   );
