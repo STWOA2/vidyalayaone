@@ -31,7 +31,17 @@ import {
   parentVisaEmploymentSchemaFields,
   type ParentRole,
 } from '@/components/admission/ParentVisaEmploymentFields';
-import { normalizeResidenceVisaNumber, normalizeUaePhone } from '@/utils/uae';
+import {
+  normalizeResidenceVisaNumber,
+  normalizeUaePhone,
+  normalizeEmiratesId,
+  formatEmiratesIdInput,
+  isEmiratesId,
+  EMIRATES_ID_MESSAGE,
+} from '@/utils/uae';
+
+// An old Indian category (General, OBC, ...) is shown as not set and left unchanged unless a new one is picked.
+import { STUDENT_CATEGORIES, isStudentCategory } from '@/utils/studentCategories';
 
 const PARENT_ROLES: ParentRole[] = ['father', 'mother', 'guardian'];
 const DETAIL_KEYS = ['VisaNumber', 'VisaExpiry', 'EmployerName', 'JobTitle', 'WorkPhone'] as const;
@@ -46,7 +56,8 @@ const editStudentSchema = z.object({
   religion: z.string().optional(),
   category: z.string().optional(),
   bloodGroup: z.string().optional(),
-  aadhaarNumber: z.string().optional(),
+  // Optional so older records without one can still be edited; checked when filled in
+  emiratesId: z.string().optional().refine((v) => !v || isEmiratesId(v), EMIRATES_ID_MESSAGE),
   
   // Academic Information
   className: z.string().min(1, 'Class is required'), // This will be the classId
@@ -114,7 +125,7 @@ const EditStudentPage: React.FC = () => {
       religion: '',
       category: '',
       bloodGroup: '',
-      aadhaarNumber: '',
+      emiratesId: '',
       className: '',
       sectionName: '',
       rollNumber: '',
@@ -260,10 +271,10 @@ const EditStudentPage: React.FC = () => {
             lastName: fetchedStudent.lastName || '',
             dateOfBirth: formatDateForInput(fetchedStudent.dateOfBirth),
             gender: fetchedStudent.gender || '',
-            religion: fetchedStudent.religion || '',
-            category: fetchedStudent.category || '',
+            religion: fetchedStudent.metaData?.religion || fetchedStudent.religion || '',
+            category: [fetchedStudent.metaData?.category, fetchedStudent.category].find(isStudentCategory) ?? '',
             bloodGroup: fetchedStudent.bloodGroup || '',
-            aadhaarNumber: fetchedStudent.metaData?.aadhaarNumber || '',
+            emiratesId: fetchedStudent.emiratesId || '',
             className: currentEnrollment?.classId || '', // Use classId for dropdown
             sectionName: currentEnrollment?.sectionId || '', // Use sectionId for dropdown
             rollNumber: currentEnrollment?.rollNumber || '',
@@ -337,8 +348,10 @@ const EditStudentPage: React.FC = () => {
         lastNameEn: data.lastName,
         admissionNumber: data.admissionNumber,
         bloodGroup: data.bloodGroup,
-        category: data.category,
-        religion: data.religion,
+        // Blank leaves the stored value as it is
+        emiratesId: data.emiratesId ? normalizeEmiratesId(data.emiratesId) ?? data.emiratesId : undefined,
+        category: data.category || undefined,
+        religion: data.religion?.trim() || undefined,
         admissionDate: formatDateToISO(data.admissionDate),
         dateOfBirth: formatDateToISO(data.dateOfBirth),
         gender: data.gender as 'MALE' | 'FEMALE' | 'OTHER',
@@ -554,17 +567,16 @@ const EditStudentPage: React.FC = () => {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="font-medium">Category</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select category" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="General">General</SelectItem>
-                              <SelectItem value="OBC">OBC</SelectItem>
-                              <SelectItem value="SC">SC</SelectItem>
-                              <SelectItem value="ST">ST</SelectItem>
+                              {STUDENT_CATEGORIES.map((c) => (
+                                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -603,12 +615,17 @@ const EditStudentPage: React.FC = () => {
                     />
                     <FormField
                       control={form.control}
-                      name="aadhaarNumber"
+                      name="emiratesId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="font-medium">Aadhaar Number</FormLabel>
+                          <FormLabel className="font-medium">Emirates ID</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter Aadhaar number" />
+                            <Input
+                              {...field}
+                              placeholder="784-YYYY-NNNNNNN-C"
+                              inputMode="numeric"
+                              onChange={(e) => field.onChange(formatEmiratesIdInput(e.target.value))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

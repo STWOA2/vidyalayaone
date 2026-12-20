@@ -7,6 +7,7 @@ import { authService } from '../services/authService';
 import { sendStudentCredentialsEmail } from '../services/studentCredentialsEmail';
 import { logger } from '@noviq/logger';
 import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
+import { studentProfileMeta } from '../utils/studentProfileMeta';
 
 const { prisma } = DatabaseService;
 
@@ -43,6 +44,8 @@ export const createStudent = async (req: Request, res: Response) => {
       admissionNumber,
       bloodGroup,
       nationality,
+      category,
+      religion,
       admissionDate,
       dateOfBirth,
       gender,
@@ -194,6 +197,7 @@ export const createStudent = async (req: Request, res: Response) => {
             emiratesId,
             bloodGroup,
             nationality,
+            metaData: studentProfileMeta({ category, religion }),
             admissionDate: new Date(admissionDate),
             dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
             gender,

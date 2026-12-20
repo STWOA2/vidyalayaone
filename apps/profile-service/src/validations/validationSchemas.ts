@@ -134,15 +134,6 @@ const parentInfoUpdateSchema = z.object({
   ...clearableDetailFields,
 });
 
-const documentSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().optional(),
-  type: z.string().min(1),
-  mimeType: z.string().min(1),
-  fileSize: z.number().optional(),
-  base64Data: z.string().optional(),
-}).optional();
-
 const UAE_DOCUMENT_TYPES = [
   'EMIRATES_ID',
   'PASSPORT',
@@ -163,6 +154,16 @@ const UAE_DOCUMENT_TYPES = [
   'OTHER',
 ] as const;
 
+const documentSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  // Must be one of the DocumentType enum values, or saving the student fails
+  type: z.enum(UAE_DOCUMENT_TYPES),
+  mimeType: z.string().min(1),
+  fileSize: z.number().optional(),
+  base64Data: z.string().optional(),
+}).optional();
+
 export const createStudentSchema = z.object({
   firstNameEn: z.string().min(1).max(100),
   lastNameEn: z.string().min(1).max(100),
@@ -172,6 +173,9 @@ export const createStudentSchema = z.object({
   emiratesId: emiratesIdSchema,
   bloodGroup: z.string().max(10).optional(),
   nationality: z.string().max(50).optional(),
+  // Stored in metaData (no column): residency category and religion
+  category: z.preprocess(blankToUndefined, z.enum(['UAE_NATIONAL', 'GCC_NATIONAL', 'EXPATRIATE']).optional()),
+  religion: z.preprocess(blankToUndefined, z.string().trim().max(50).optional()),
   admissionDate: z.string().datetime(),
   dateOfBirth: z.string().datetime().optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),

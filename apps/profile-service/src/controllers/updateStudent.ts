@@ -9,6 +9,7 @@ import { logger } from '@noviq/logger';
 import { checkChangedValue, findGuardian, FieldIssue } from '../utils/uaeFieldChanges';
 import { getCurrentAcademicYear } from '../utils/academicYear';
 import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
+import { mergeStudentProfileMeta } from '../utils/studentProfileMeta';
 
 const { prisma } = DatabaseService;
 
@@ -37,6 +38,8 @@ export const updateStudent = async (req: Request, res: Response) => {
       admissionNumber,
       bloodGroup,
       nationality,
+      category,
+      religion,
       admissionDate,
       dateOfBirth,
       gender,
@@ -140,6 +143,7 @@ export const updateStudent = async (req: Request, res: Response) => {
           admissionNumber: admissionNumber || undefined,
           bloodGroup: bloodGroup || undefined,
           nationality: nationality || undefined,
+          metaData: mergeStudentProfileMeta(existingStudent.metaData, { category, religion }),
           admissionDate: admissionDate ? new Date(admissionDate) : undefined,
           dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
           gender: gender || undefined,

@@ -4,6 +4,7 @@ import { validateInput } from '@noviq/common-utils';
 import { createStudentSchema } from '../validations/validationSchemas';
 import { logger } from '@noviq/logger';
 import { guardianDetails, isVisaSponsor } from '../utils/guardianDetails';
+import { studentProfileMeta } from '../utils/studentProfileMeta';
 
 const { prisma } = DatabaseService;
 
@@ -29,6 +30,8 @@ export const createStudentApplication = async (req: Request, res: Response) => {
       emiratesId,
       bloodGroup,
       nationality,
+      category,
+      religion,
       dateOfBirth,
       gender,
       address,
@@ -111,6 +114,7 @@ export const createStudentApplication = async (req: Request, res: Response) => {
             emiratesId,
             bloodGroup,
             nationality,
+            metaData: studentProfileMeta({ category, religion }),
             dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
             gender,
             address,
